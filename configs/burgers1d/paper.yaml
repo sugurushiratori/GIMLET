@@ -1,0 +1,52 @@
+# Settings of the paper's run for section 3.2 (original TF code, 01_Burgers/03_train).
+#   job: run_train_G.py --Nobs=10000 --Nf=10000 --epochs_A=1000 --epochs_B=100000
+# base.yaml comes from the JAX server.yaml and uses different values.
+problem: burgers1d
+data_root: ../../data        # repository root / data (override with data_root=<path>)
+output_dir: paper_burgers
+seed: 5555
+precision: float64
+
+data:
+  name: 01_Burgers/Burgers_000.mat
+  n_data: 10000
+  noise: 0.0            # the published training run used clean data
+  split_ratio: 0.8      # split_ratio of the original readData.py
+
+domain:
+  x: [-1.0, 1.0]
+  t: [0.0, 1.0]
+
+residual:
+  n_points: 10000
+  rad:
+    enabled: true       # the original code resamples by RAD at every chunk
+    k1: 1.0
+    k2: 1.0
+    candidates_factor: 5   # original code: N_samples = Nf * 5
+    max_loops: 100000     # the original code has no limit
+
+model:
+  pinn: {layers: 8, neurons: 20, activation: tanh, adaptive: false}
+  dissipation:
+    layers: 4
+    neurons: 10
+    symmetry: none
+    grad_range: [[-10.0, 10.0]]   # original code: lb = -10, ub = 10
+
+loss:
+  data_weight: 1.0      # the original code simply adds loss_phys + loss_data
+  l2_scope: pinn        # the original code applies L2 to the PINN weights only
+  l2: 1.0e-13           # hard-coded as 1e-13 in the original Model_total (Table A.2 says 1e-11)
+
+train:
+  log_every: 500
+  adam:
+    epochs: 1000
+    lr: 1.0e-3          # original code: keras Adam, lr = 1e-3
+    weight_decay: 0.0   # plain Adam in the original code, not AdamW
+  quasi_newton:
+    epochs: 100000
+    chunk: 10000        # original code: iter_sub = min(10000, epochs_B)
+    method: ssbroyden
+    return_best: false  # the original code keeps the last weights

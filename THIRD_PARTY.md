@@ -1,0 +1,43 @@
+# Third-party code and attribution
+
+This repository is released under the MIT License (see `LICENSE`). The following parts derive
+from, or depend on, work by others.
+
+## `GIMLET_common/ssbroyden_np.py`
+
+A NumPy implementation of the self-scaled Broyden / BFGS family, used by the TensorFlow backend
+when the patched SciPy with `method_bfgs` / `hess_inv0` is not available.
+
+* **Algorithm.** Self-scaled Broyden updates as described in
+  J. Urbán, S. Stefanou and J. Pons, *Unveiling the optimization process of physics informed
+  neural networks*, Journal of Computational Physics **523** (2025) 113656.
+* **Implementation.** The update formulas follow
+  `scimba_torch.optimizers.ssbroyden.SSBroyden` line by line, so that the TensorFlow and PyTorch
+  backends run the same algorithm. Users who redistribute this file should check Scimba's own
+  licence terms and reproduce any notice it requires.
+* **Line search.** SciPy's strong-Wolfe `scipy.optimize.line_search` (c1 = 1e-4, c2 = 0.9).
+
+## `torch-ssbroyden`
+
+The PyTorch backend uses the self-scaled Broyden optimiser from
+<https://github.com/sugurushiratori/torch-ssbroyden>, installed separately (see `README.md`).
+It is not vendored here.
+
+## Data in `data/`
+
+The four datasets are the ones used in the paper, converted to a common `x / t / u` (1D) or
+`x / y / u / v` (2D) layout; the values are unchanged. The Kuramoto-Sivashinsky field is a chaotic
+KS solution on `x` in [0, 2 pi], `t` in [0, 1]; fitting the data recovers
+
+```
+u_t + 6.197 u u_x + 0.3873 u_xx + 0.001513 u_xxxx = 0      (R^2 = 0.9999)
+```
+
+against the nominal 100/16, 100/16^2 and 100/16^4, i.e. the standard KS equation rescaled from
+`x` in [0, 32 pi], `t` in [0, 100].
+
+## Weights in `weights/`
+
+TensorFlow checkpoints written by the original implementation used for the paper. They are
+included so that the published constitutive laws can be inspected without retraining
+(`tools/check_paper_weights_ks.py`, `tools/check_paper_weights_nonnewton.py`).

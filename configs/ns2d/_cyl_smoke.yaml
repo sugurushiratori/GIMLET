@@ -1,0 +1,8 @@
+_base_: apply_cylinder.yaml
+output_dir: smoke_cyl
+data: {n_data: 1000}
+residual: {n_points: 1000}
+train:
+  log_every: 10
+  adam: {epochs: 20}
+  quasi_newton: {epochs: 20, chunk: 20}

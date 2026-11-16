@@ -1,0 +1,16 @@
+# The paper's non-Newtonian run, section 3.5 (original TF code, 04_nonNewton/41_train).
+#   job: run_train_G.py --Nobs=30000 --Nf=30000 --epochs_A=1000 --epochs_B=100000
+# Governing equations and loss are identical to section 3.4; only the data and the input range
+_base_: ../ns2d/paper.yaml
+output_dir: paper_nonnewton
+
+data:
+  name: 04_nonNewton/NN_Re400c.mat
+  n_data: 30000
+
+residual:
+  n_points: 30000
+
+model:
+  dissipation:
+    grad_range: [[-30.0, 30.0], [-30.0, 30.0], [-30.0, 30.0], [-30.0, 30.0]]

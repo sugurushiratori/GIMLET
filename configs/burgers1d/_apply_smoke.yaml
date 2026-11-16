@@ -1,0 +1,13 @@
+# Transfer (apply): freeze the dissipation potential learned by paper.yaml and apply it to a second dataset.
+#   original TF code: 01_Burgers/04_apply/run_apply_G.py
+#   job: run_apply_G.py --Nobs=10000 --Nf=10000 --epochs_A=1000 --epochs_B=100000
+_base_: paper.yaml
+output_dir: apply_smoke
+
+data:
+  file: ../../../01_Burgers/Burgers_001.mat   # dataset B
+
+apply:
+  enabled: true
+  weights: paper_burgers/checkpoints/params.npz   # result of the paper.yaml run
+  freeze: [diss]

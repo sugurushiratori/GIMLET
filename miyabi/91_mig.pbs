@@ -1,0 +1,76 @@
+#!/bin/sh
+#---- MIG キュー向け: 1 ジョブ 1 ケース。時間切れなら自分を投げ直して続きから再開する ----#
+#
+#   qsub -q regular-mig -v CASE=ks 91_mig.pbs
+#   qsub -q short-mig   -v CASE=burgers 91_mig.pbs
+#
+#   CASE: burgers | ks | ns | nonnewton | rotation
+#         burgers_apply | ks_apply | ns_cylinder | nonnewton_apply
+#   任意: MAXSEC=<秒> で打ち切り時間を上書き（既定はキューの walltime から決める）
+#         NORESUBMIT=1 で自動再投入を止める
+#         RELEASE=<jobid> 正常終了したらその保留ジョブを qrls で解放する
+#                         （転送を -h で投げておき、学習が終わったら自動で走らせる）
+#PBS -q short-mig
+#PBS -W group_list=gj48
+#PBS -l select=1
+#PBS -j oe
+#PBS -N GMmig
+
+cd $PBS_O_WORKDIR
+if   [ -f "$PBS_O_WORKDIR/common.sh" ];        then . "$PBS_O_WORKDIR/common.sh"
+elif [ -f "$PBS_O_WORKDIR/miyabi/common.sh" ]; then . "$PBS_O_WORKDIR/miyabi/common.sh"
+else echo "common.sh が見つかりません ($PBS_O_WORKDIR)" >&2; exit 1; fi
+
+: "${CASE:?CASE を指定してください (例 -v CASE=burgers)}"
+NAME=$(job_name "$CASE")
+_vars="CASE=$CASE"
+[ -n "${RELEASE:-}" ] && _vars="$_vars,RELEASE=$RELEASE"
+check_data || exit 1
+
+# 打ち切り時間: walltime より少し手前で切り、保存して抜ける
+case "${PBS_QUEUE:-short-mig}" in
+    debug-mig)   DEF=1500   ;;   # 30 分 -> 25 分
+    short-mig)   DEF=27000  ;;   #  8 時間 -> 7.5 時間
+    regular-mig) DEF=165600 ;;   # 48 時間 -> 46 時間
+    *)           DEF=27000  ;;
+esac
+MAXSEC=${MAXSEC:-$DEF}
+echo "queue=${PBS_QUEUE:-?}  CASE=$CASE  max_seconds=$MAXSEC"
+
+# 転送は対応する学習が COMPLETE になるまで待つ（学習が時間切れ再投入中でも安全）
+case "$CASE" in
+  burgers_apply)   SRC=paper_burgers ;;
+  ks_apply)        SRC=paper_ks ;;
+  ns_cylinder)     SRC=paper_ns ;;
+  nonnewton_apply) SRC=paper_nonnewton ;;
+  *)               SRC= ;;
+esac
+[ -n "$SRC" ] && require_complete "$SRC" 91_mig.pbs -q "${PBS_QUEUE:-short-mig}" -N "$NAME" -v "$_vars"
+
+case "$CASE" in
+  burgers)          CFG=configs/burgers1d/paper.yaml;      OUT=paper_burgers ;;
+  ks)               CFG=configs/ks/paper.yaml;             OUT=paper_ks ;;
+  ns)               CFG=configs/ns2d/paper.yaml;           OUT=paper_ns ;;
+  nonnewton)        CFG=configs/nonnewton/paper.yaml;      OUT=paper_nonnewton ;;
+  rotation)         CFG=configs/ns2d/rotation.yaml;        OUT=paper_ns_rotation ;;
+  burgers_apply)    CFG=configs/burgers1d/apply.yaml;      OUT=paper_burgers_apply ;;
+  ks_apply)         CFG=configs/ks/apply.yaml;             OUT=paper_ks_apply ;;
+  ns_cylinder)      CFG=configs/ns2d/apply_cylinder.yaml;  OUT=paper_ns_apply_cylinder ;;
+  nonnewton_apply)  CFG=configs/nonnewton/apply.yaml;      OUT=paper_nonnewton_apply ;;
+  *) echo "不明な CASE: $CASE" >&2; exit 1 ;;
+esac
+
+run "$CFG" train.max_seconds=$MAXSEC
+
+if [ -f "$GIMLET/$OUT/INCOMPLETE" ] && [ -z "$NORESUBMIT" ]; then
+    echo "=== $OUT は未完了。$NAME を再投入します ==="
+    ( cd "$PBS_O_WORKDIR" && qsub -q "${PBS_QUEUE:-short-mig}" -N "$NAME" -v "$_vars" 91_mig.pbs )
+elif [ -f "$GIMLET/$OUT/COMPLETE" ]; then
+    echo "=== $OUT は完了しました ==="
+    if [ -n "${RELEASE:-}" ]; then
+        echo "=== 保留中のジョブ $RELEASE を解放します ==="
+        qrls "$RELEASE" || echo "qrls に失敗しました。手で qrls $RELEASE してください" >&2
+    fi
+else
+    echo "=== $OUT: COMPLETE も INCOMPLETE も無い。異常終了の可能性 ===" >&2
+fi

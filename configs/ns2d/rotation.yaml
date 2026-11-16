@@ -1,0 +1,24 @@
+# Rotated frames of Fig. 9 (original TF code, 03_NS/56_train_rotation72).
+#
+# The original code builds five PINNs and shares ONLY the dissipation potential between them.
+# The data is rotated five ways as well, coordinates and velocities alike, about the centre of
+# the box (0.5, 0.5). Requiring one potential to satisfy the equations in all five frames
+_base_: paper.yaml
+output_dir: paper_ns_rotation
+
+model:
+  pinn:
+    per_frame: true        # one PINN per frame; the potential is shared
+  # Frames are mixed by the rotation, so the input range of the potential is symmetric, +-30 in
+  # every component, not the asymmetric range of 13_train (-20..20, -20..60, -10..30, -20..20).
+  dissipation:
+    grad_range: [[-30.0, 30.0], [-30.0, 30.0], [-30.0, 30.0], [-30.0, 30.0]]
+
+residual:
+  num_coordinate: 5        # 360/72 = 5 frames (0, 0.4pi, 0.8pi, 1.2pi, 1.6pi)
+  n_points: 10000          # original job: --Nf=10000 (per frame)
+
+# The original 56_train_rotation72 uses the centre of rotation (0.5, 0.5) as the pressure
+# reference point, unlike (0.5, 1.0) in 13_train. It does not move, so it is the same in every frame.
+loss:
+  p_ref: [0.5, 0.5]

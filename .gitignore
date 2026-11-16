@@ -1,0 +1,21 @@
+# virtual environments
+.venv*/
+venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# training output (output_dir)
+out/
+runs/
+paper_*/
+debug/
+
+# LaTeX intermediates
+docs/**/*.aux
+docs/**/*.log
+docs/**/*.out
+docs/**/*.toc
+docs/**/*.fls
+docs/**/*.fdb_latexmk

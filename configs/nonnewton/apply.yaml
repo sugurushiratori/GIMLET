@@ -1,0 +1,17 @@
+# Non-Newtonian transfer: freeze the dissipation potential learned at Re = 400 and apply it at Re = 100.
+#   original TF code: 04_nonNewton/42_apply
+_base_: paper.yaml
+output_dir: paper_nonnewton_apply
+
+data:
+  name: 04_nonNewton/NN_Re100c.mat
+
+# The original 42_apply/Model_total.py makes Re_ratio trainable.
+# The potential learned at Re = 400 is reused at Re = 100, so the overall scale is relearned.
+physics:
+  train_Re: true
+
+apply:
+  enabled: true
+  weights: paper_nonnewton/checkpoints/params.npz
+  freeze: [diss]

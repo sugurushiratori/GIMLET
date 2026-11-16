@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite both the software and the paper below."
+title: "GIMLET: reference implementation and reproduction package"
+abstract: >-
+  Reference implementation of GIMLET (Generalizable and Interpretable Model Learning through
+  Embedded Thermodynamics) in JAX, PyTorch and TensorFlow, together with the data and the
+  configurations that reproduce the four cases of the paper.
+type: software
+license: MIT
+repository-code: "https://github.com/sugurushiratori/GIMLET"
+version: "1.0.0"
+date-released: "2026-11-16"
+keywords:
+  - physics-informed neural networks
+  - constitutive modelling
+  - non-equilibrium thermodynamics
+  - input-convex neural networks
+  - scientific machine learning
+authors:
+  - family-names: Shiratori
+    given-names: Suguru
+    affiliation: "Department of Mechanical Systems Engineering, Tokyo City University, Tokyo, Japan"
+  - family-names: Kiyani
+    given-names: Elham
+    affiliation: "Division of Applied Mathematics, Brown University, Providence, RI, USA"
+  - family-names: Shukla
+    given-names: Khemraj
+    affiliation: "Division of Applied Mathematics, Brown University, Providence, RI, USA"
+  - family-names: Karniadakis
+    given-names: "George Em"
+    affiliation: "Division of Applied Mathematics, Brown University, Providence, RI, USA"
+preferred-citation:
+  type: article
+  title: "GIMLET: Generalizable and Interpretable Model Learning through Embedded Thermodynamics"
+  journal: "Journal of Computational Physics"
+  year: 2026
+  doi: "10.1016/j.jcp.2026.115566"
+  authors:
+    - family-names: Shiratori
+      given-names: Suguru
+    - family-names: Kiyani
+      given-names: Elham
+    - family-names: Shukla
+      given-names: Khemraj
+    - family-names: Karniadakis
+      given-names: "George Em"

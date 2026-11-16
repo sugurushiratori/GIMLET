@@ -1,0 +1,55 @@
+#!/bin/sh
+#---- GH200 1 枚で 4 ケースを同時に流す版 ----#
+#   GH200 は 96 GB あり、本コードは 1 ケースあたり数 GB しか使わないので同居できる。
+#   MIG スライス (24 GB) でも入るが計算資源を 4 分割することになるので、
+#   MIG を使うなら 91_mig.pbs で 1 ジョブ 1 ケースにする方がよい。
+#   学習 4 本を並列 -> 全部終わるのを待つ -> 転送 4 本を並列（転送は学習の重みを使うため）。
+#PBS -q regular-g
+#PBS -W group_list=gj48
+#PBS -l select=1
+#PBS -l walltime=48:00:00
+#PBS -j oe
+#PBS -N GM90all
+
+cd $PBS_O_WORKDIR
+if   [ -f "$PBS_O_WORKDIR/common.sh" ];        then . "$PBS_O_WORKDIR/common.sh"
+elif [ -f "$PBS_O_WORKDIR/miyabi/common.sh" ]; then . "$PBS_O_WORKDIR/miyabi/common.sh"
+else echo "common.sh が見つかりません ($PBS_O_WORKDIR)" >&2; exit 1; fi
+
+check_data || exit 1
+mkdir -p logs
+
+MAXSEC=${MAXSEC:-165600}      # 46 時間で打ち切って保存（walltime 48h の手前）
+
+bg() {   # bg <ログ名> <config> [上書き ...]
+    n=$1; shift
+    ( run "$@" train.max_seconds=$MAXSEC ) > logs/$n.log 2>&1 &
+    echo "  起動: $n (pid $!)"
+}
+
+echo "=== 学習 4 本を並列 ==="
+bg burgers   configs/burgers1d/paper.yaml
+bg ks        configs/ks/paper.yaml
+bg ns        configs/ns2d/paper.yaml
+bg nonnewton configs/nonnewton/paper.yaml
+wait
+echo "=== 学習 完了 $(date) ==="
+grep -h "^### .*done" logs/*.log || true
+
+echo
+echo "=== 転送 4 本を並列 ==="
+bg burgers_apply   configs/burgers1d/apply.yaml
+bg ks_apply        configs/ks/apply.yaml
+bg ns_cylinder     configs/ns2d/apply_cylinder.yaml
+bg nonnewton_apply configs/nonnewton/apply.yaml
+wait
+echo "=== 転送 完了 $(date) ==="
+
+echo
+echo "=== 回転座標系 (Fig. 9) ==="
+run configs/ns2d/rotation.yaml
+
+echo "=== 未完了のケース ==="
+ls paper_*/INCOMPLETE 2>/dev/null || echo "  なし（全部完了）"
+echo "  未完了があれば、同じジョブをもう一度投げれば続きから再開します。"
+echo "all done $(date)"

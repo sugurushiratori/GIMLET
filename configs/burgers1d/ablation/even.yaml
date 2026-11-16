@@ -1,0 +1,5 @@
+# parity is an assumption in 1D (not implied by symmetry): compare none vs even
+_base_: ../base.yaml
+output_dir: ablation_burgers1d_even
+model:
+  dissipation: {symmetry: even}

@@ -1,0 +1,174 @@
+# Reproducing the results of the paper
+
+Reference numbers from the runs used for the published version, so that a new run can be checked
+against something concrete. All runs below used the PyTorch backend in float64 on one NVIDIA
+GH200 MIG slice (2g.24gb).
+
+> **Status.** The Kuramoto-Sivashinsky entries and the rotated-frame run are marked *pending*:
+> they are being re-run and their numbers will be filled in before this package is tagged.
+
+## What to run
+
+```bash
+python3 GIMLET_torch/train.py --config configs/<case>/paper.yaml
+```
+
+Transfer runs read the potential learned by the corresponding training run:
+
+```bash
+python3 GIMLET_torch/train.py --config configs/ns2d/apply_cylinder.yaml \
+    apply.weights=paper_ns/checkpoints/params.npz
+```
+
+Each run writes `loss_Adam.dat`, `loss_BFGS.dat`, `result_train.tsv`, the learned curves
+(`dissipation.tsv`, `flow_curve.tsv`, or `free0.tsv` / `free1.tsv` for KS), `config_used.yaml`,
+and `checkpoints/`. A `COMPLETE` file marks a finished run.
+
+## Final losses
+
+The `total` column of the last line of `loss_BFGS.dat`, after 100 000 quasi-Newton iterations
+(200 000 for KS, 500 000 for the KS transfer).
+
+| Run | Final total | Frozen steps |
+|---|---|---|
+| `paper_burgers` | 1.467456e-11 | 4.4 % |
+| `paper_burgers_apply` | 6.603066e-12 | 0.01 % |
+| `paper_ns` | 1.158503e-08 | 0.8 % |
+| `paper_ns_apply_cylinder` | 3.185801e-07 | 2.0 % |
+| `paper_nonnewton` | 1.448550e-07 | 1.2 % |
+| `paper_nonnewton_apply` | 1.485468e-06 | 7.0 % |
+| `paper_ks` | *pending* | |
+| `paper_ks_apply` | *pending* | |
+| `paper_ns_rotation` | *pending* | |
+
+"Frozen steps" is the fraction of quasi-Newton iterations in which `total` did not change at all.
+It should stay below a few per cent. A large value means the line search is failing repeatedly,
+which in this code was caused by not telling the quasi-Newton optimiser that the residual points
+had been resampled (see *Pitfalls* below).
+
+For 1D Burgers the published run reached 2.698e-11 and Table A.3 of the paper quotes 2.743e-11.
+
+## Physical quantities
+
+These are the numbers that matter: the loss only says the PINN fits, while the quantities below
+say that what was learned is the physics.
+
+### 1D Burgers — viscosity
+
+```bash
+python3 tools/eval_eta_burgers.py paper_burgers
+```
+
+| | `eta` over the full range of `u_x` | Exact `D = 0.01 / pi` | Relative difference |
+|---|---|---|---|
+| `paper_burgers` | 3.1829e-03 ... 3.1833e-03 | 3.18310e-03 | 1.3e-04 |
+| `paper_burgers_apply` | the same (potential frozen) | | |
+
+### Navier-Stokes — viscosity and transfer
+
+```bash
+python3 tools/eval_viscosity_ns2d.py paper_ns paper_ns_apply_cylinder
+```
+
+The viscous force `F = div(dPhi/d grad u)` is fitted to `nu * Laplacian(u)`. Evaluate away from the
+walls, and outside the cylinder for the transfer case; binning by shear rate shows whether the
+learned fluid is Newtonian.
+
+| | Learned `Re` ratio | `nu` across shear-rate quartiles | Expected | Difference |
+|---|---|---|---|---|
+| `paper_ns` | 1 (fixed) | 0.002456 ... 0.002485 | 1/400 = 0.0025 | 0.6 ... 1.8 % |
+| `paper_ns_apply_cylinder` | **19.8816** | 0.048895 ... 0.050534 | 1/20 = 0.05 | within 2.2 % |
+
+The transfer run freezes the potential learned on the Re 400 cavity, applies it to flow past a
+cylinder at Re 20, and recovers the ratio 20 to within 0.6 % on its own.
+
+The tool also reports a "non-Newtonian residual" of 0.1 ... 0.2 which does **not** go to zero for a
+Newtonian fluid: on an only approximately divergence-free PINN field the gauge parts of the
+potential survive in `F`. See [`docs/symmetry.md`](docs/symmetry.md). Flatness of `nu` against the
+shear rate is the meaningful test.
+
+### Shear-thinning fluid — flow curve
+
+The ground truth is the `nu` field stored in the data. Compare it with `flow_curve.tsv`:
+
+```bash
+python3 tools/check_paper_weights_nonnewton.py    # the published weights, for reference
+```
+
+| `gamma_dot` | True `nu` | Published run | A run of this code |
+|---|---|---|---|
+| 0.30 | 2.181e-03 | −21.6 % | −22.3 % |
+| 0.60 | 1.952e-03 | −12.5 % | −12.9 % |
+| 1.00 | 1.803e-03 | −5.9 % | −5.9 % |
+| 2.00 | 1.643e-03 | +0.4 % | +1.1 % |
+| 4.00 | 1.531e-03 | +2.2 % | +3.3 % |
+| 8.00 | 1.447e-03 | +1.4 % | +2.3 % |
+| 15.0 | 1.395e-03 | +0.4 % | +0.7 % |
+| 25.0 | 1.363e-03 | +0.1 % | −0.1 % |
+
+The two agree to 1.1 % at worst. Above `gamma_dot` of about 2 the learned viscosity is within a few
+per cent of the truth; below it the curve flattens and underestimates `nu`. That is a property of
+the published result, and it has a physical reason: the low-shear region is the core and the
+corners of the cavity, where the viscous force `~ nu * gamma_dot` is small and therefore barely
+constrains the loss. The median shear rate in the data is 1.30, the 1st percentile 0.054.
+
+The transfer run learns a single number, the Reynolds-number ratio:
+
+| | Learned | Expected | Difference |
+|---|---|---|---|
+| `paper_nonnewton_apply` | 3.997218 | 400 / 100 = 4 | −0.07 % |
+
+Because the potential is frozen, the relative errors of the transfer run match those of the
+training run exactly, which is the cleanest statement of what transfers: one scalar.
+
+### Kuramoto-Sivashinsky — free energies
+
+*Run pending.* The check is in `free0.tsv` and `free1.tsv`: the ratio of the third column
+(`dphi_dq`) to the fifth (`dphi_dq_true`) should be flat and close to 1. The reference column
+already carries the correct sign and the gauge factor.
+
+Evaluating the published weights gives, with the mobility `M = 7.66260615` that the published
+transfer run hard-codes:
+
+| | Learned slope | Reference | Ratio |
+|---|---|---|---|
+| `phi0'` | −5.097489e-02 | −A/M = −5.097809e-02 | +0.9999 |
+| `phi1'` | +1.991220e-04 | +B/M = +1.991332e-04 | +0.9999 |
+
+with `A = 100/16^2` and `B = 100/16^4`, i.e. the gauge is exactly `lambda = 1/M`.
+`tools/check_paper_weights_ks.py` reproduces this and also evaluates the residual on the data.
+
+## Settings that matter
+
+Defaults in `base.yaml` are not the published settings. Always start from `paper.yaml`.
+
+| Setting | Why it matters |
+|---|---|
+| `train.quasi_newton.chunk` | Residual points are resampled by RAD at each chunk boundary, so this is the resampling frequency. 10 000 for Burgers, **1 000** for everything else. |
+| `residual.rad.max_loops` | Must exceed `quasi_newton.epochs / chunk`, otherwise resampling stops early. |
+| `loss.log_total` | KS minimises `log(total)`, so its `total` column is negative. The other cases do not. |
+| `loss.l2`, `loss.l2_scope` | The L2 penalty applies to the PINN weights only. |
+| `model.free.convex` | KS only, and `false`. Forcing the free energies to be convex makes the published solution unrepresentable. |
+| `physics.train_Re` | True only for the two transfer runs that learn a Reynolds-number ratio. |
+| `physics.mobility0`, `train_mobility` | The KS transfer run fixes the mobility at 7.66260615. |
+
+## Pitfalls
+
+**Tell the optimiser when the residual points change.** After RAD resampling, a quasi-Newton
+method would otherwise form a curvature pair from a step taken at the old points and a gradient
+difference that mixes old and new ones. The loss jumps by orders of magnitude at resampling, so
+that pair corrupts the inverse Hessian, the line search then restarts on every iteration, and the
+loss can sit frozen for thousands of steps while each iteration costs up to eight function
+evaluations instead of one. `torch-ssbroyden` exposes `new_batch()` for this; `GIMLET_torch/train.py`
+calls it immediately after resampling. On the KS case this alone took the cost from 0.76 to
+0.26 s per iteration.
+
+**Guard the inverse Hessian.** It is symmetrised and tested for positive definiteness at each
+chunk boundary and reset to the identity if it fails (`train.quasi_newton.hess_guard`), and it is
+also reset once per chunk if the loss has not moved for 200 iterations.
+
+**`max_eval`.** Calling `torch-ssbroyden` with `max_iter=1` leaves `max_eval` at 1, which the first
+closure evaluation consumes, so no step is ever taken. It is passed explicitly.
+
+**Data layout.** In the KS data, `x = 0` and `x = 2 pi` are the same point (512 samples spaced
+`2 pi / 511`). Drop one of them before taking spectral derivatives.

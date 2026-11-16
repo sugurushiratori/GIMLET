@@ -1,0 +1,28 @@
+# Transfer of section 3.4: freeze the potential learned on the Re = 400 cavity and apply it to flow past a cylinder at Re = 20.
+#   original TF code: 03_NS/42_apply_cylinder (residual points exclude a circle of radius 0.5)
+_base_: paper.yaml
+output_dir: paper_ns_apply_cylinder
+
+data:
+  name: 03_NS/Re20_cylinder.mat
+  n_data: 10000
+  box: [[-2.0, 2.0], [-2.0, 2.0]]    # the original readData uses observations in this box only
+
+domain:
+  x: [-2.0, 2.0]
+  y: [-2.0, 2.0]
+  exclude_circle: {center: [0.0, 0.0], radius: 0.5}
+
+residual:
+  n_points: 20000      # original job: --Nf=20000
+
+# The original 42_apply_cylinder/Model_total.py makes Re_ratio trainable: only the *shape* of the
+# potential is carried over, while the overall scale (the non-dimensionalisation of the new flow) is relearned.
+physics:
+  train_Re: true
+
+# The original code keeps the pressure reference point at (0.5, 1.0) for the cylinder too, so paper.yaml is inherited.
+apply:
+  enabled: true
+  weights: paper_ns/checkpoints/params.npz
+  freeze: [diss]

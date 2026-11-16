@@ -1,0 +1,48 @@
+# The paper's Navier-Stokes run, section 3.4 (original TF code, 03_NS/13_train). Lid-driven cavity, Re = 400.
+#   job: run_train_G.py --Nobs=10000 --Nf=20000 --epochs_A=1000 --epochs_B=100000
+problem: ns2d
+data_root: ../../data        # repository root / data (override with data_root=<path>)
+output_dir: paper_ns
+seed: 5555
+precision: float64
+
+data:
+  name: 03_NS/CFD_Re400.mat
+  n_data: 10000
+  noise: 0.0
+  split_ratio: 0.8
+  weighting: none          # the original TF readData samples uniformly
+
+domain:
+  x: [0.0, 1.0]
+  y: [0.0, 1.0]
+
+residual:
+  n_points: 20000
+  num_coordinate: 1
+  rad:
+    enabled: true
+    k1: 1.0
+    k2: 1.0
+    candidates_factor: 5
+    max_loops: 100000     # the original code has no limit
+
+model:
+  pinn: {layers: 8, neurons: 20, activation: tanh, adaptive: false}
+  dissipation:
+    layers: 4
+    neurons: 10
+    symmetry: none         # the original code uses FCINN4.derivatives_shift (shift type)
+    bounds: explicit       # use the original lb4 / ub4 as they are
+    grad_range: [[-20.0, 20.0], [-20.0, 60.0], [-10.0, 30.0], [-20.0, 20.0]]
+
+loss:
+  data_weight: 1.0
+  l2: 1.0e-11              # original Model_total: loss_L2 *= 1e-11 (PINN weights only)
+  l2_scope: pinn
+  p_ref: [0.5, 1.0]        # original code: cal_loss_Pref
+
+train:
+  log_every: 500
+  adam: {epochs: 1000, lr: 1.0e-3, weight_decay: 0.0}
+  quasi_newton: {epochs: 100000, chunk: 1000, method: ssbroyden, block: 1, return_best: false}

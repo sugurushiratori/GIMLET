@@ -1,0 +1,38 @@
+# 2D steady incompressible NS (lid-driven cavity, Re=400 data):
+#   div u = 0,  u.grad u + grad p = Re_ratio * div( dPhi/d(grad u) )
+# settings aligned to the original JAX 2D_NS code
+problem: ns2d
+output_dir: server_ns2d
+seed: 42
+
+data:
+  file: ../../data/03_NS/CFD_Re400.mat          # relative to this YAML
+  n_data: 8000
+  noise: 0.01
+  split_ratio: 0.9
+  weighting: y_linear         # p ~ 1 + 4(1-y)  (JAX readData)
+
+domain:
+  x: [0.0, 1.0]
+  y: [0.0, 1.0]
+
+residual:
+  n_points: 10000
+  num_coordinate: 1           # >1: rotated frames (soft isotropy). Not needed with symmetry=isotropic
+
+model:
+  pinn: {layers: 8, neurons: 20}
+  dissipation:
+    layers: 4
+    neurons: 10
+    symmetry: none            # none | even | isotropic
+    grad_range: auto          # from *_minmax in the .mat, else finite differences on the data grid
+
+loss:
+  data_weight: 1.0
+  l2: 1.0e-13
+  p_ref: [0.0, 0.0]
+
+train:
+  adam: {epochs: 1000, lr: 1.0e-2}
+  quasi_newton: {epochs: 9000, chunk: 100000, method: ssbroyden}

@@ -1,0 +1,34 @@
+# 1D Burgers: u_t + u u_x = Re_ratio * d/dx [ dPhi/du_x ]   (Phi learned by an ICNN)
+# values = jax/1D_Burgers/input_files/server.yaml of the original code
+problem: burgers1d
+output_dir: server
+seed: 42
+
+data:
+  file: ../../data/01_Burgers/Burgers_000.mat   # relative to this YAML
+  n_data: 10000
+  noise: 0.01
+  split_ratio: 0.9
+
+domain:
+  x: [-1.0, 1.0]
+  t: [0.0, 1.0]
+
+residual:
+  n_points: 10000
+
+model:
+  pinn: {layers: 8, neurons: 20}
+  dissipation:
+    layers: 4
+    neurons: 10
+    symmetry: none            # none | even   ("isotropic" == "even" in 1D)
+    grad_range: [[-1.0, 1.0]] # ux range used for input scaling (original: hard-coded)
+
+loss:
+  data_weight: auto           # N_d / N_f / std(u)^2  (original JAX Burgers)
+  l2: 1.0e-13
+
+train:
+  adam: {epochs: 1000, lr: 1.0e-2}
+  quasi_newton: {epochs: 9000, chunk: 100000, method: ssbroyden}

@@ -1,0 +1,3 @@
+# Extra packages for JAX on NVIDIA GPUs (Linux / WSL2 only; pip installs CUDA and cuDNN).
+#   Needs driver >= 580 (CUDA 13). For an older driver (>= 525) use jax[cuda12] instead.
+jax[cuda13]

@@ -1,0 +1,2 @@
+# TensorFlow on NVIDIA GPUs (Linux / WSL2 only; pip installs CUDA and cuDNN).
+tensorflow[and-cuda]>=2.16

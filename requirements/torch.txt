@@ -1,0 +1,9 @@
+# GIMLET PyTorch backend (GIMLET_torch) - the backend used for the published runs.
+#   torch itself is installed differently for CPU and GPU, so install it first
+#   following install/PyTorch.md, then:  pip install -r requirements/torch.txt
+-r common.txt
+torch>=2.9              # uses the torch already installed; only the lower bound is checked here
+torch-ssbroyden @ git+https://github.com/sugurushiratori/torch-ssbroyden.git
+# Alternative implementation of the same quasi-Newton step, selected with
+# train.quasi_newton.impl=scimba:
+# scimba>=1.3           # import name scimba_torch

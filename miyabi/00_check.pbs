@@ -1,0 +1,107 @@
+#!/bin/sh
+#---- 最初に必ずこれを流す: 環境・実装の健全性チェックと速度測定（debug-mig, 30 分） ----#
+#PBS -q debug-mig
+#PBS -W group_list=gj48
+#PBS -l select=1
+#PBS -l walltime=0:30:00
+#PBS -j oe
+#PBS -N GM00chk
+
+cd $PBS_O_WORKDIR
+if   [ -f "$PBS_O_WORKDIR/common.sh" ];        then . "$PBS_O_WORKDIR/common.sh"
+elif [ -f "$PBS_O_WORKDIR/miyabi/common.sh" ]; then . "$PBS_O_WORKDIR/miyabi/common.sh"
+else echo "common.sh が見つかりません ($PBS_O_WORKDIR)" >&2; exit 1; fi
+
+PAPER=${PAPER:-${DATA_ROOT:-$GIMLET/..}}
+
+echo "=========== 0. データの所在 ==========="
+check_data || exit 1
+list_data
+
+# 前回のチェックの出力が残っていると、再開の仕組みが働いて 0 反復で「完了」してしまい、
+# 節 2〜4 が何も測らなくなる。毎回まっさらから始める。
+rm -rf "$GIMLET/chk" "$GIMLET/bench"
+
+echo
+echo "=========== 1. 環境 ==========="
+python3 tools/check_env.py --backend $BACKEND || true
+
+echo
+echo "=========== 2. 各ケースが短い反復で最後まで走るか ==========="
+for c in configs/burgers1d/paper.yaml configs/ks/paper.yaml \
+         configs/ns2d/paper.yaml configs/nonnewton/paper.yaml; do
+    name=$(echo "$c" | sed 's|configs/||; s|/|_|g; s|.yaml||')
+    run "$c" output_dir=chk/$name data.n_data=1000 residual.n_points=1000 \
+        train.adam.epochs=20 train.quasi_newton.epochs=20 train.quasi_newton.chunk=20 \
+        train.log_every=10
+done
+
+echo
+echo "=========== 3. 転送（学習済みを凍結して別データ）==========="
+run configs/burgers1d/apply.yaml output_dir=chk/burgers_apply \
+    apply.weights=chk/burgers1d_paper/checkpoints/params.npz \
+    data.n_data=1000 residual.n_points=1000 \
+    train.adam.epochs=20 train.quasi_newton.epochs=20 train.quasi_newton.chunk=20
+
+echo
+echo "=========== 4. 本番サイズでの速度測定 ==========="
+echo "  MIG スライスでの反復あたりの時間を測り、必要な walltime を見積もる。"
+echo "  Adam 50 + 準ニュートン 100 反復を本番の点数で回す。"
+for c in configs/burgers1d/paper.yaml configs/ks/paper.yaml \
+         configs/ns2d/paper.yaml configs/nonnewton/paper.yaml; do
+    name=$(echo "$c" | sed 's|configs/||; s|/|_|g; s|.yaml||')
+    echo "--- $name ---"
+    /usr/bin/time -f "  経過 %e 秒" \
+      python3 GIMLET_${BACKEND}/train.py --config "$c" $_droot_arg output_dir=bench/$name \
+        train.adam.epochs=50 train.quasi_newton.epochs=100 \
+        train.quasi_newton.chunk=100 train.log_every=100 2>&1 | tail -4
+done
+echo
+echo "  -> 準ニュートン 1 反復あたりの秒数 x 必要反復数 で walltime を見積もること。"
+echo "     必要反復数: Burgers 100000 / KS 200000（転送 500000）/ NS 100000 / 非ニュートン 100000"
+
+echo
+echo "=========== 5. バックエンド間の一致 ==========="
+echo "  ks は TF 未対応（起動時に NotImplementedError で飛ばされる）。jax の ks は未検証。"
+_small="data.n_data=1000 residual.n_points=1000"
+python3 tools/compare_backends.py --config configs/burgers1d/paper.yaml $_droot_arg $_small || true
+python3 tools/compare_backends.py --config configs/ns2d/paper.yaml     $_droot_arg $_small || true
+python3 tools/compare_backends.py --config configs/ks/paper.yaml --no-per-sample $_droot_arg $_small || true
+
+echo
+echo "=========== 6. 論文の重みを変換して読めるか ==========="
+_w="$PAPER/01_Burgers/03_train/output"
+if [ -f "$_w/PINN.weights.h5" ] && [ -f "$_w/model_G.weights.h5" ]; then
+    python3 tools/convert_tf_weights.py --out chk/paper_burgers_tf.npz \
+        --pinn "$_w/PINN.weights.h5" --diss "$_w/model_G.weights.h5" || true
+else
+    echo "  論文の TF 出力 ($_w) が無いので飛ばします。"
+    echo "  重み変換を確かめたいなら code_data_orig_paper を置いて PAPER=<そのパス> を渡してください。"
+fi
+
+echo
+echo "=========== 7. 打ち切り・再開の動作 ==========="
+echo "  1 回目は 12 秒で打ち切られ INCOMPLETE、2 回目は時間制限なしで続きから最後まで走る。"
+echo "  途中 iter 300 あたりで損失が跳ねるのは RAD の再サンプリング直後だから。異常ではない。"
+rm -rf chk/resume
+_RES="output_dir=chk/resume data.n_data=1000 residual.n_points=1000 train.adam.epochs=20
+      train.quasi_newton.epochs=400 train.quasi_newton.chunk=200 train.log_every=100"
+run configs/burgers1d/paper.yaml $_RES train.max_seconds=12
+ls chk/resume/INCOMPLETE chk/resume/COMPLETE 2>/dev/null
+cat chk/resume/checkpoints/progress.json 2>/dev/null; echo
+echo "  もう一度流すと続きから始まる（今度は時間制限なし）:"
+run configs/burgers1d/paper.yaml $_RES train.max_seconds=0
+ls chk/resume/INCOMPLETE chk/resume/COMPLETE 2>/dev/null
+cat chk/resume/checkpoints/progress.json 2>/dev/null; echo
+
+echo
+echo "=========== 8. データがまだあるか（最後にもう一度）==========="
+if check_data; then
+    list_data
+else
+    echo "!!! ジョブの開始時にはあったデータが、途中で見えなくなりました。" >&2
+    echo "!!! ジョブ実行中に $DATA_DIR （またはその親）を移動・改名・削除していませんか。" >&2
+    echo "!!! 節 2 までは読めて節 4 以降で FileNotFoundError が出た場合はこれが原因です。" >&2
+fi
+
+echo "all done"

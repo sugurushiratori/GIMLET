@@ -1,0 +1,5 @@
+# stage 1 of the symmetry ladder (docs/symmetry.md)
+_base_: ../base.yaml
+output_dir: ablation_ns2d_s1_deviatoric
+model:
+  dissipation: {symmetry: deviatoric}

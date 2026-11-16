@@ -1,0 +1,8 @@
+_base_: apply.yaml
+output_dir: ks_apply_smoke
+data: {n_data: 2000}
+residual: {n_points: 2000}
+train:
+  log_every: 10
+  adam: {epochs: 20}
+  quasi_newton: {epochs: 20, chunk: 20}

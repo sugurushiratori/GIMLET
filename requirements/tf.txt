@@ -1,0 +1,6 @@
+# GIMLET TensorFlow backend (GIMLET_tf)
+#   CPU (Linux / Windows / macOS):  pip install -r requirements/tf.txt
+#   NVIDIA GPU (Linux / WSL2):      pip install -r requirements/tf.txt -r requirements/tf-cuda.txt
+#   TensorFlow 2.21 supports Python 3.10-3.13. Native Windows has no GPU support; use WSL2.
+-r common.txt
+tensorflow>=2.16

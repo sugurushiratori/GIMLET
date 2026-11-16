@@ -1,0 +1,7 @@
+# GIMLET: packages shared by every backend.
+# Not used on its own; pulled in by requirements/{jax,torch,tf}.txt.
+numpy>=1.26
+scipy>=1.11
+omegaconf>=2.3          # reading the YAML configs and the command-line overrides
+matplotlib>=3.8         # PNG output for the loss landscape and the results
+h5py>=3.10              # only for tools/convert_tf_weights.py and tools/check_paper_weights_*.py

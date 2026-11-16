@@ -1,0 +1,9 @@
+# GIMLET JAX backend (GIMLET_jax)
+#   CPU:           pip install -r requirements/jax.txt
+#   NVIDIA GPU:    pip install -r requirements/jax.txt -r requirements/jax-cuda.txt   (Linux / WSL2 only)
+#   Needs Python 3.11 or newer (required by optimistix).
+-r common.txt
+jax>=0.4.30
+equinox>=0.11
+optax>=0.2
+optimistix>=0.0.10      # SS-Broyden needs the lab build of optimistix (see install/JAX.md); stock optimistix falls back to BFGS

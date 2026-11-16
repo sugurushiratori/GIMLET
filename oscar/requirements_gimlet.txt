@@ -1,0 +1,8 @@
+# GIMLET v2（torch バックエンド）に必要なものだけ。
+# Miyabi の $VENV に合わせてある。
+# torch はこのファイルには入れない（CUDA の版に合わせて別途入れる）。
+numpy==2.4.4
+scipy                     # 版は問わない（loadmat しか使わない）
+omegaconf==2.3.0
+matplotlib==3.10.9
+h5py==3.16.0              # 論文の .weights.h5 を変換するときだけ使う

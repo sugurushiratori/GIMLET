@@ -1,0 +1,31 @@
+# KS transfer: freeze the free energies learned on dataset A and apply them to dataset B (t in [0.70, 1.0]).
+#   job: run_apply_G.py --Nobs=30000 --Nf=30000 --epochs_A=1000 --epochs_B=500000
+#   the original code widens the PINN of the apply run to 5 x 40
+_base_: paper.yaml
+output_dir: paper_ks_apply
+
+data:
+  n_data: 30000
+  t_window: [0.70, 1.0]
+
+domain:
+  t: [0.70, 1.0]
+
+model:
+  pinn: {layers: 5, neurons: 40, activation: tanh, adaptive: false}
+
+# The mobility is hard-coded and frozen in the original 19_apply/Model_total.py as
+#     self.coeff = tf.keras.Variable(7.66260615e+00, trainable=False, ...)
+# i.e. at the value learned by 13_train.
+# Here M = softplus(mobility), so the raw value below satisfies softplus(x) = 7.66260615.
+physics:
+  mobility0: 7.662135958765    # softplus -> 7.66260615
+  train_mobility: false
+
+apply:
+  enabled: true
+  weights: paper_ks/checkpoints/params.npz
+  freeze: [free0, free1]
+
+train:
+  quasi_newton: {epochs: 500000}
