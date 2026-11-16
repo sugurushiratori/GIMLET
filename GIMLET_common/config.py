@@ -119,6 +119,11 @@ train:
     block: 1                # torch-ssbroyden: iterations per step() call (1 logs at the same granularity as the paper)
     hess_guard: true        # at each chunk boundary, symmetrise the inverse Hessian and reset it to the identity if not positive definite
                             #   (the same safeguard as the paper's run_train_G.py; false passes it through unchanged)
+    blowup_guard: true      # roll back if a single step makes the loss explode: restore the best parameters seen
+                            #   so far, reset the inverse Hessian and discard the curvature pair. Without this, one
+                            #   bad step ends the run - the optimiser then sits at the diverged point for good.
+    blowup_tol: 6.9         # how much worse than the best the loss may get before rolling back, in natural log
+                            #   (6.9 = a factor of 1000). Non-finite values always roll back.
     rtol: 1.0e-14
     atol: 1.0e-14
     return_best: true

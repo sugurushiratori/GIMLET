@@ -257,9 +257,29 @@ def main(argv=None):
     it, loop, hist = tc.adam.epochs + prog["qn_done"], prog["rad_loops"], []
     total = tc.adam.epochs + qn.epochs
     best_f, best_p = np.inf, None
+
+    # Divergence guard. One bad quasi-Newton step can send the loss to infinity, and the dense
+    # inverse Hessian then keeps the run pinned at that point for the rest of the job. Keep the
+    # best parameters seen so far and go back to them if that happens.
+    guard_on = bool(getattr(qn, "blowup_guard", True))
+    blow_tol = float(getattr(qn, "blowup_tol", 6.9))
+    log_total = bool(cfg.loss.log_total)
+    guard = {"f": None, "p": None, "n": 0}
+
+    def how_much_worse(f):
+        """How far above the best the loss is, in natural log. inf for a non-finite loss."""
+        if not np.isfinite(f):
+            return float("inf")
+        if guard["f"] is None:
+            return 0.0
+        if log_total:
+            return f - guard["f"]                      # the loss is already a log
+        return np.log(max(f, 1e-300)) - np.log(max(guard["f"], 1e-300))
+
     while it < total:
         n = min(qn.chunk, total - it)
         done = 0
+        early = False
         while done < n:
             qopt.step(closure)
             done = min(n, done + blk)
@@ -277,6 +297,29 @@ def main(argv=None):
             else:
                 stall["n"] = 0
             stall["f"] = last["f"]
+            if guard_on:
+                worse = how_much_worse(last["f"])
+                if worse > blow_tol and guard["p"] is not None:
+                    with torch.no_grad():
+                        for v, b in zip(train_list, guard["p"]):
+                            v.copy_(b)
+                    _reset_hessian(qopt)
+                    _new_batch(qopt)
+                    guard["n"] += 1
+                    print(f"  iter {it + done - 1}: the loss blew up ({last['f']:.6e} against a best of "
+                          f"{guard['f']:.6e}); rolled back to the best parameters and reset the inverse "
+                          f"Hessian (rollback {guard['n']} in this chunk)", flush=True)
+                    last["f"] = guard["f"]
+                    stall["f"] = float("nan")
+                    stall["n"] = 0
+                    if guard["n"] >= 3:
+                        print("  three rollbacks in this chunk: resampling the residual points early",
+                              flush=True)
+                        n, early = done, True
+                        break
+                elif np.isfinite(last["f"]) and (guard["f"] is None or last["f"] < guard["f"]):
+                    guard["f"] = last["f"]
+                    guard["p"] = [v.detach().clone() for v in train_list]
             if qn.return_best and last["f"] < best_f:
                 best_f, best_p = last["f"], [v.detach().clone() for v in train_list]
             if ((it + done - 1) // max(1, tc.log_every)) != ((it + done - 1 - blk) // max(1, tc.log_every)):
@@ -291,7 +334,10 @@ def main(argv=None):
             print(f"  warning: the loss did not move until the end of the chunk "
                   f"({stall['n']} consecutive iterations, {stall['f']:.6e}). Treat the result with suspicion.")
         stall["reset"] = False          # attempt recovery once per chunk
+        guard["n"] = 0                  # rollbacks are counted per chunk
         it += n
+        if early:
+            print(f"  chunk cut short at iteration {it} after the rollbacks", flush=True)
         _now = _time.time()
         print(f"### chunk {it}  {_time.strftime('%H:%M:%S')}  "
               f"this chunk {_now - chunk_t0:7.1f} s  total {(_now - t_start) / 3600:5.2f} h  "
@@ -310,6 +356,10 @@ def main(argv=None):
         if rad.enabled and it < total:
             data["ge"] = T_(rad_points(cfg, S.rng, rad_residual))
             _new_batch(qopt)          # do not let a curvature pair straddle the old and new points
+            # RAD picks the points with the largest residuals, so the loss legitimately jumps at a
+            # resampling. Re-base the divergence guard on the new point set instead of treating
+            # that jump as a blow-up; the next iteration sets the new reference.
+            guard["f"] = None
             if rad.save_every and (loop - 1) % int(rad.save_every) == 0:
                 np.savetxt(f"{S.out_dir}/GE_points_{it:06d}.dat", data["ge"][0].cpu().numpy(),
                            fmt="%.6e", delimiter="\t")

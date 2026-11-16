@@ -163,6 +163,17 @@ evaluations instead of one. `torch-ssbroyden` exposes `new_batch()` for this; `G
 calls it immediately after resampling. On the KS case this alone took the cost from 0.76 to
 0.26 s per iteration.
 
+**Be able to come back from a blow-up.** With the KS free energies unconstrained (as they must
+be), a single quasi-Newton step can send the residual to infinity: in one run the loss went from
+`log(total) = -8.1` at iteration 7000 to `+71` at 7250, with `GE = 6.7e+30`, and then never moved
+again, because the dense inverse Hessian kept the run pinned at the diverged point for the
+remaining 190 000 iterations. Resetting the Hessian is not enough: the parameters themselves have
+to be restored. `train.quasi_newton.blowup_guard` keeps the best parameters seen since the last
+resampling and rolls back to them whenever the loss rises by more than `blowup_tol` in natural log
+(default 6.9, a factor of 1000) or becomes non-finite, resetting the inverse Hessian and
+discarding the curvature pair. The reference is re-based after every RAD resampling, because the
+loss jumps there for a legitimate reason.
+
 **Guard the inverse Hessian.** It is symmetrised and tested for positive definiteness at each
 chunk boundary and reset to the identity if it fails (`train.quasi_newton.hess_guard`), and it is
 also reset once per chunk if the loss has not moved for 200 iterations.
