@@ -1,9 +1,12 @@
 """Self-scaled Broyden / BFGS (Urbán, Stefanou & Pons, J. Comput. Phys. 523 (2025) 113656) in NumPy.
 
-Used by the TensorFlow backend when the lab's patched SciPy (with ``method_bfgs`` /
-``hess_inv0`` options) is not installed. The update formulas follow
-``scimba_torch.optimizers.ssbroyden.SSBroyden`` line by line, so the TF and PyTorch backends run
-the same algorithm. Line search: SciPy strong-Wolfe (c1=1e-4, c2=0.9).
+Used by the TensorFlow backend when a patched SciPy (with ``method_bfgs`` / ``hess_inv0``
+options) is not installed. Line search: SciPy strong-Wolfe (c1=1e-4, c2=0.9).
+
+The update formulas follow ``scimba_torch.optimizers.ssbroyden.SSBroyden`` line by line, so the
+TensorFlow and PyTorch backends run the same algorithm. Scimba is distributed under the MIT
+licence, Copyright (c) 2023 Emmanuel Franck (https://gitlab.com/scimba/scimba); its full licence
+text is in ``LICENSES/scimba-MIT.txt``.
 
 ``fun(x) -> (f, g, aux)`` is evaluated once per trial point (results are cached, so SciPy's
 separate f / f' calls do not duplicate work).

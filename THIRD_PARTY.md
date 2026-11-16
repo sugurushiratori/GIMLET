@@ -13,15 +13,17 @@ when the patched SciPy with `method_bfgs` / `hess_inv0` is not available.
   neural networks*, Journal of Computational Physics **523** (2025) 113656.
 * **Implementation.** The update formulas follow
   `scimba_torch.optimizers.ssbroyden.SSBroyden` line by line, so that the TensorFlow and PyTorch
-  backends run the same algorithm. Users who redistribute this file should check Scimba's own
-  licence terms and reproduce any notice it requires.
+  backends run the same algorithm. Scimba (<https://gitlab.com/scimba/scimba>) is distributed
+  under the MIT licence, Copyright (c) 2023 Emmanuel Franck. Its licence text is reproduced in
+  [`LICENSES/scimba-MIT.txt`](LICENSES/scimba-MIT.txt) and must be kept with any redistribution
+  of this file.
 * **Line search.** SciPy's strong-Wolfe `scipy.optimize.line_search` (c1 = 1e-4, c2 = 0.9).
 
 ## `torch-ssbroyden`
 
 The PyTorch backend uses the self-scaled Broyden optimiser from
-<https://github.com/sugurushiratori/torch-ssbroyden>, installed separately (see `README.md`).
-It is not vendored here.
+<https://github.com/sugurushiratori/torch-ssbroyden>, a public repository installed separately
+(see `README.md`). It is not vendored here.
 
 ## Data in `data/`
 

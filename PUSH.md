@@ -28,9 +28,7 @@ availability statement, and `git push` the change.
 
 ## Before publishing, check
 
-* the account name `sugurushiratori` is correct in `README.md`, `CITATION.cff`,
-  `THIRD_PARTY.md`, `requirements/torch.txt` and this file;
-* `torch-ssbroyden` is public, otherwise `pip install -r requirements/torch.txt` fails for readers;
-* the co-authors agree to the MIT licence;
-* the Scimba licence terms, for the notice in `THIRD_PARTY.md`;
-* `REPRODUCTION.md` no longer says *pending* (the KS and rotated-frame runs).
+* `REPRODUCTION.md` no longer says *pending* (the Kuramoto-Sivashinsky and rotated-frame runs).
+
+Settled already: `torch-ssbroyden` is public; Scimba is MIT (Copyright (c) 2023 Emmanuel Franck,
+reproduced in `LICENSES/scimba-MIT.txt`); the co-authors agree to the MIT licence.
