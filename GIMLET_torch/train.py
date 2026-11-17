@@ -202,7 +202,7 @@ def main(argv=None):
             blk = max(1, int(qn.block))
             # max_eval defaults to max_iter*5//4, which is 1 when blk=1: the first closure()
             # consumes it and no step is taken. Pass it explicitly, allowing for the line search.
-            qopt = SSBroyden(train_list, lr=1.0, max_iter=blk, max_eval=max(8, blk * 5),
+            qopt = SSBroyden(train_list, lr=1.0, max_iter=blk, max_eval=(int(qn.max_eval) if int(getattr(qn, 'max_eval', 0) or 0) > 0 else max(8, blk * 5)),
                              tolerance_grad=float(qn.atol), tolerance_change=0.0,
                              update=qn.method)
             print(f"quasi-Newton = {qn.method} (torch-ssbroyden, block={blk})")

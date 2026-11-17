@@ -124,6 +124,10 @@ train:
                             #   bad step ends the run - the optimiser then sits at the diverged point for good.
     blowup_tol: 6.9         # how much worse than the best the loss may get before rolling back, in natural log
                             #   (6.9 = a factor of 1000). Non-finite values always roll back.
+    max_eval: 0             # function evaluations the line search may spend per step. 0 means
+                            #   max(8, block * 5). A near-singular inverse Hessian makes the first
+                            #   trial step enormous, and with too few evaluations the backtracking
+                            #   cannot get back to a sane point.
     rtol: 1.0e-14
     atol: 1.0e-14
     return_best: true
