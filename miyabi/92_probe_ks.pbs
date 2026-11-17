@@ -1,18 +1,18 @@
 #!/bin/sh
-#---- KS の壁を越える設定を短時間で比べる ----#
+#---- KS の壁を越える設定を 1 ジョブで順に比べる ----#
 #
-#   qsub -q short-mig -N GMp_base  -v TAG=base    92_probe_ks.pbs
-#   qsub -q short-mig -N GMp_gauge -v TAG=gauge   92_probe_ks.pbs
-#   qsub -q short-mig -N GMp_fixM  -v TAG=fixM    92_probe_ks.pbs
-#   qsub -q short-mig -N GMp_eval  -v TAG=maxeval 92_probe_ks.pbs
-#   qsub -q short-mig -N GMp_both  -v TAG=both    92_probe_ks.pbs
+#   qsub -q short-mig -N GMprobe 92_probe_ks.pbs
 #
-#   出力は probe_ks_<TAG>/ 。既定で 2 万反復（0.26 秒/反復なら約 90 分）。
-#   ITERS=<n> で反復数を変えられる。
+#   既定では paper_ks のチェックポイント（＝壁に当たっている状態）から 3 つの設定を
+#   順に再開し、**同じ実時間**を与えて、どれが壁を越えるかを見る。
+#   反復数ではなく実時間で揃えるのは、行き詰まった設定が反復だけ安く消費するため。
 #
-#   比べ方（全部終わってから、ログインノードで）:
-#     for d in probe_ks_*; do echo "== $d"; tail -n 1 $d/loss_BFGS.dat; \
-#       grep -c "blew up" miyabi/GMp_*.o* 2>/dev/null; python3 tools/check_free_ks.py $d; done
+#   任意の変数:
+#     BUDGET=<秒>    1 設定あたりの実時間（既定 1800 = 30 分）
+#     VARIANTS="..." 試す設定（既定 "gauge fixM both"。base none も指定可）
+#     SRC=<dir>      起点のチェックポイント（既定 paper_ks。none で最初から）
+#
+#   3 設定 x 30 分 = 約 1.5 時間。short-mig の 8 時間に十分収まる。
 #PBS -q short-mig
 #PBS -W group_list=gj48
 #PBS -l select=1
@@ -24,31 +24,69 @@ if   [ -f "$PBS_O_WORKDIR/common.sh" ];        then . "$PBS_O_WORKDIR/common.sh"
 elif [ -f "$PBS_O_WORKDIR/miyabi/common.sh" ]; then . "$PBS_O_WORKDIR/miyabi/common.sh"
 else echo "common.sh not found ($PBS_O_WORKDIR)" >&2; exit 1; fi
 
-: "${TAG:?TAG を指定してください (base | gauge | fixM | maxeval | both)}"
-ITERS=${ITERS:-20000}
+BUDGET=${BUDGET:-1800}
+VARIANTS=${VARIANTS:-"gauge fixM both"}
+SRC=${SRC:-paper_ks}
 check_data || exit 1
 
-# softplus(0.5413248546129181) = 1  ->  移動度を厳密に 1 に固定する生の値
-RAW_M1=0.5413248546129181
+echo "=========================================================="
+echo " 起点     : $SRC"
+echo " 設定     : $VARIANTS"
+echo " 1 本あたり: $BUDGET 秒"
+echo "=========================================================="
 
-case "$TAG" in
-  base)     OPTS="" ;;
-  # 1. ゲージ方向を硬くする。この項は解で 0 になるので答えは歪まない
-  gauge)    OPTS="loss.gauge_weight=1.0e-2" ;;
-  # 2. 移動度を 1 に固定して縮退そのものを消す。G が全スケールを吸収する
-  fixM)     OPTS="physics.train_mobility=false physics.mobility0=$RAW_M1 loss.gauge_weight=0.0" ;;
-  # 3. 行探索に戻る余地を与える
-  maxeval)  OPTS="train.quasi_newton.max_eval=30" ;;
-  # 4. 1 と 3 の併用
-  both)     OPTS="loss.gauge_weight=1.0e-2 train.quasi_newton.max_eval=30" ;;
-  *) echo "不明な TAG: $TAG" >&2; exit 1 ;;
-esac
+if [ "$SRC" != "none" ] && [ ! -f "$GIMLET/$SRC/checkpoints/params.npz" ]; then
+    echo "起点が見つかりません: $GIMLET/$SRC/checkpoints/params.npz" >&2
+    exit 1
+fi
 
-OUT=probe_ks_$TAG
-echo "TAG=$TAG  OUT=$OUT  ITERS=$ITERS  OPTS=$OPTS"
+for TAG in $VARIANTS; do
+    case "$TAG" in
+      base)     OPTS="" ;;
+      # 1. ゲージ方向を硬くする。この項は解で 0 になるので答えは歪まない
+      gauge)    OPTS="loss.gauge_weight=1.0e-2" ;;
+      # 2. 移動度を固定して縮退そのものを消す。起点から再開するときは
+      #    チェックポイントの M（いまは 0.332）がそのまま固定値になる
+      fixM)     OPTS="physics.train_mobility=false loss.gauge_weight=0.0" ;;
+      # 3. 行探索に戻る余地を与える
+      maxeval)  OPTS="train.quasi_newton.max_eval=30" ;;
+      # 4. 1 と 3 の併用
+      both)     OPTS="loss.gauge_weight=1.0e-2 train.quasi_newton.max_eval=30" ;;
+      *) echo "不明な設定: $TAG" >&2; continue ;;
+    esac
 
-run configs/ks/paper.yaml output_dir="$OUT" \
-    train.quasi_newton.epochs=$ITERS train.max_seconds=${MAXSEC:-27000} $OPTS
+    OUT=probe_ks_$TAG
+    echo ""
+    echo "######################## $TAG  ($(date +%H:%M:%S))"
+    echo "# OPTS: ${OPTS:-（既定のまま）}"
+    rm -rf "$GIMLET/$OUT"
+    mkdir -p "$GIMLET/$OUT/checkpoints"
+    if [ "$SRC" != "none" ]; then
+        # 逆ヘッセ行列 (qn_state.pt) は引き継がない。設定の違いだけを見たいので
+        # どの設定も単位行列から始める。
+        cp "$GIMLET/$SRC/checkpoints/params.npz"   "$GIMLET/$OUT/checkpoints/"
+        cp "$GIMLET/$SRC/checkpoints/progress.json" "$GIMLET/$OUT/checkpoints/"
+    fi
 
-echo "=== $OUT 最終行 ==="
-tail -n 1 "$GIMLET/$OUT/loss_BFGS.dat" 2>/dev/null
+    run configs/ks/paper.yaml output_dir="$OUT" \
+        train.quasi_newton.epochs=200000 train.max_seconds=$BUDGET $OPTS \
+        2>&1 | tee "$GIMLET/$OUT/run.log"
+done
+
+echo ""
+echo "=========================================================="
+echo " まとめ"
+echo "=========================================================="
+printf "%-10s %14s %14s %10s %10s\n" "設定" "開始 total" "終了 total" "反復" "巻き戻し"
+for TAG in $VARIANTS; do
+    f="$GIMLET/probe_ks_$TAG/loss_BFGS.dat"
+    [ -f "$f" ] || { printf "%-10s %s\n" "$TAG" "(出力なし)"; continue; }
+    printf "%-10s %14s %14s %10s %10s\n" "$TAG" \
+        "$(head -n 1 "$f" | awk '{printf "%.4e",$2}')" \
+        "$(tail -n 1 "$f" | awk '{printf "%.4e",$2}')" \
+        "$(tail -n 1 "$f" | awk '{printf "%d",$1}')" \
+        "$(grep -c "blew up" "$GIMLET/probe_ks_$TAG/run.log" 2>/dev/null || echo 0)"
+done
+echo ""
+echo "自由エネルギーの比は次で確認する:"
+echo "  for d in probe_ks_*; do echo \"== \$d\"; python3 tools/check_free_ks.py \$d | tail -6; done"
