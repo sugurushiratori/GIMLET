@@ -1,0 +1,58 @@
+#!/bin/sh
+#---- 途中で止めた実行を、いまのチェックポイントで「完了」にする ----#
+#
+#   qsub -q debug-mig -N GMfin -v CASE=ks 93_finalize.pbs
+#
+#   学習はせず、進捗ファイルに記録された反復数をそのまま目標にして呼ぶので、
+#   学習ループを飛ばして後処理だけが走る。出るもの:
+#     free0.tsv / free1.tsv（ks）または dissipation.tsv / flow_curve.tsv
+#     result_train.tsv, COMPLETE
+#   COMPLETE ができると、待っている転送ジョブ（*_apply）が走れるようになる。
+#
+#   ログインノードでは実行しないこと。再開時の RAD が
+#   n_points x candidates_factor 点（KS なら 15 万点）を一括で評価するので、
+#   CPU とログインノードのメモリ制限では落ちる。
+#PBS -q debug-mig
+#PBS -W group_list=gj48
+#PBS -l select=1
+#PBS -j oe
+#PBS -N GMfinalize
+
+cd $PBS_O_WORKDIR
+if   [ -f "$PBS_O_WORKDIR/common.sh" ];        then . "$PBS_O_WORKDIR/common.sh"
+elif [ -f "$PBS_O_WORKDIR/miyabi/common.sh" ]; then . "$PBS_O_WORKDIR/miyabi/common.sh"
+else echo "common.sh not found ($PBS_O_WORKDIR)" >&2; exit 1; fi
+
+: "${CASE:?CASE を指定してください (例 -v CASE=ks)}"
+check_data || exit 1
+
+case "$CASE" in
+  burgers)          CFG=configs/burgers1d/paper.yaml;      OUT=paper_burgers ;;
+  ks)               CFG=configs/ks/paper.yaml;             OUT=paper_ks ;;
+  ns)               CFG=configs/ns2d/paper.yaml;           OUT=paper_ns ;;
+  nonnewton)        CFG=configs/nonnewton/paper.yaml;      OUT=paper_nonnewton ;;
+  rotation)         CFG=configs/ns2d/rotation.yaml;        OUT=paper_ns_rotation ;;
+  burgers_apply)    CFG=configs/burgers1d/apply.yaml;      OUT=paper_burgers_apply ;;
+  ks_apply)         CFG=configs/ks/apply.yaml;             OUT=paper_ks_apply ;;
+  ns_cylinder)      CFG=configs/ns2d/apply_cylinder.yaml;  OUT=paper_ns_apply_cylinder ;;
+  nonnewton_apply)  CFG=configs/nonnewton/apply.yaml;      OUT=paper_nonnewton_apply ;;
+  *) echo "不明な CASE: $CASE" >&2; exit 1 ;;
+esac
+
+P="$GIMLET/$OUT/checkpoints/progress.json"
+[ -f "$P" ] || { echo "進捗ファイルがありません: $P" >&2; exit 1; }
+
+read ADAM QN <<EOF
+$(P="$P" python3 -c "import json,os;d=json.load(open(os.environ['P']));print(d['adam_done'],d['qn_done'])")
+EOF
+echo "$OUT: Adam $ADAM, 準ニュートン $QN 反復まで完了 -> この地点で仕上げます"
+
+run "$CFG" output_dir="$OUT" train.adam.epochs=$ADAM train.quasi_newton.epochs=$QN
+
+echo ""
+if [ -f "$GIMLET/$OUT/COMPLETE" ]; then
+    echo "=== $OUT: COMPLETE ==="
+    ls "$GIMLET/$OUT" | tr '\n' ' '; echo
+else
+    echo "=== $OUT: COMPLETE ができていません ===" >&2
+fi

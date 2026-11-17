@@ -181,5 +181,10 @@ also reset once per chunk if the loss has not moved for 200 iterations.
 **`max_eval`.** Calling `torch-ssbroyden` with `max_iter=1` leaves `max_eval` at 1, which the first
 closure evaluation consumes, so no step is ever taken. It is passed explicitly.
 
+**RAD resampling needs room.** Each resampling evaluates `n_points * candidates_factor`
+candidates in one batch - 150 000 points for KS - through the fourth-order automatic
+differentiation of the residual. That is comfortable on a GPU but not on a CPU with a few GB of
+memory, so post-processing or resuming a KS run belongs on a compute node, not on a login node.
+
 **Data layout.** In the KS data, `x = 0` and `x = 2 pi` are the same point (512 samples spaced
 `2 pi / 511`). Drop one of them before taking spectral derivatives.
