@@ -29,3 +29,11 @@ apply:
 
 train:
   quasi_newton: {epochs: 500000}
+
+# The original 19_apply/Model_total.py does NOT include the gauge term in its loss:
+#   loss = loss_phys + loss_data + loss_L2,  then log(.)
+# cal_loss_Gave is defined there but never called. With the free energies and the mobility frozen
+# there is no gauge freedom left to fix, and keeping the term would bias the transfer, so it is
+# switched off here instead of inheriting the training value.
+loss:
+  gauge_weight: 0.0

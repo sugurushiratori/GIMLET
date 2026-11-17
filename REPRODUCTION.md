@@ -163,6 +163,26 @@ evaluations instead of one. `torch-ssbroyden` exposes `new_batch()` for this; `G
 calls it immediately after resampling. On the KS case this alone took the cost from 0.76 to
 0.26 s per iteration.
 
+**The gauge direction has to be stiff enough to optimise along.** The KS loss is invariant under
+`G -> lambda G`, `M -> M / lambda`, and the term `loss.gauge_weight * (mean|mu| - 1)^2` is what
+picks one `lambda`. The original code weights it 1e-5, which leaves that direction nearly flat:
+the inverse Hessian becomes nearly singular, a quasi-Newton step along it overshoots by orders of
+magnitude, and the line search cannot get back. In our runs this ended the training at
+`log(total) = -8` every time. Raising the weight to **1e-2** and giving the line search
+**`max_eval: 30`** instead of 8 takes the same run past that point with no rollback at all:
+
+| setting | loss after an equal wall-clock budget | rollbacks |
+|---|---|---|
+| as published (1e-5, max_eval 8) | -7.98 | 1131 |
+| mobility frozen instead | +54.97 (diverged) | 1141 |
+| **1e-2 and max_eval 30** | **-11.07** | **0** |
+
+The gauge term is zero at the solution, so this changes the path and not the answer: the learned
+`M phi0''` moved from -3.885e-01 (0.54 % from the reference) to -3.9017e-01 (0.12 %). Both are
+deviations from the published settings and are recorded as such. The transfer run sets
+`gauge_weight: 0`, because the original transfer code leaves the gauge term out of its loss
+entirely.
+
 **Be able to come back from a blow-up.** With the KS free energies unconstrained (as they must
 be), a single quasi-Newton step can send the residual to infinity: in one run the loss went from
 `log(total) = -8.1` at iteration 7000 to `+71` at 7250, with `GE = 6.7e+30`, and then never moved

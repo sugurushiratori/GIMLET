@@ -128,7 +128,10 @@ def random_directions(params: dict, names, rng):
     def one():
         parts = []
         for k in names:
-            w = np.asarray(params[k], dtype=np.float64)
+            w = params[k]
+            if hasattr(w, "detach"):          # torch: may live on the GPU
+                w = w.detach().cpu()
+            w = np.asarray(w, dtype=np.float64)
             d = rng.standard_normal(w.shape)
             if w.ndim >= 2:     # per output row ("filter")
                 d *= np.linalg.norm(w, axis=1, keepdims=True) / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-12)

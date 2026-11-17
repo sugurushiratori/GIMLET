@@ -127,8 +127,11 @@ def write_free_results(setup, X_eval, Y_eval, model, params, to_t):
     cfg = setup.cfg
     n = cfg.evaluation.n_dissipation
     AA, BB = 100.0 / 16.0 ** 2, 100.0 / 16.0 ** 4
-    m = _np.asarray(params["mobility"], dtype=float)
-    M = float(_np.log1p(_np.exp(-abs(m))) + max(float(m), 0.0))   # softplus
+    mo = params["mobility"]
+    if hasattr(mo, "detach"):                 # torch: may live on the GPU
+        mo = mo.detach().cpu()
+    m = float(_np.asarray(mo, dtype=float))
+    M = float(_np.log1p(_np.exp(-abs(m))) + max(m, 0.0))          # softplus
     for j, (rng_, true_c) in enumerate(((cfg.model.free.u_range, -AA / M),
                                         (cfg.model.free.ux_range, BB / M))):
         lo, hi = float(rng_[0][0]), float(rng_[0][1])
