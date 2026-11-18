@@ -44,3 +44,24 @@ preferred-citation:
       given-names: Khemraj
     - family-names: Karniadakis
       given-names: "George Em"
+references:
+  - type: software
+    title: "torch-ssbroyden: self-scaled Broyden optimisers for PyTorch"
+    doi: "10.5281/zenodo.23998784"
+    repository-code: "https://github.com/sugurushiratori/torch-ssbroyden"
+    authors:
+      - family-names: Shiratori
+        given-names: Suguru
+  - type: article
+    title: "Unveiling the optimization process of physics informed neural networks"
+    journal: "Journal of Computational Physics"
+    volume: 523
+    year: 2025
+    doi: "10.1016/j.jcp.2024.113656"
+    authors:
+      - family-names: "Urbán"
+        given-names: "Jorge F."
+      - family-names: Stefanou
+        given-names: Petros
+      - family-names: Pons
+        given-names: "José A."

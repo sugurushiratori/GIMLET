@@ -123,7 +123,8 @@ A config declares the problem, the data, how the potential is parameterised, and
 Python 3.10 or newer, and one of PyTorch 2.x (recommended, and the backend used for the published
 runs), JAX, or TensorFlow 2.x. `h5py` is needed only by the two `check_paper_weights_*` scripts.
 The PyTorch backend needs
-[`torch-ssbroyden`](https://github.com/sugurushiratori/torch-ssbroyden) for the quasi-Newton step.
+[`torch-ssbroyden`](https://github.com/sugurushiratori/torch-ssbroyden)
+([doi:10.5281/zenodo.23998784](https://doi.org/10.5281/zenodo.23998784)) for the quasi-Newton step.
 Pinned versions per backend are in `requirements/`.
 
 ## Citing

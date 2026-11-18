@@ -23,7 +23,8 @@ when the patched SciPy with `method_bfgs` / `hess_inv0` is not available.
 
 The PyTorch backend uses the self-scaled Broyden optimiser from
 <https://github.com/sugurushiratori/torch-ssbroyden>, a public repository installed separately
-(see `README.md`). It is not vendored here.
+(see `README.md`). It is not vendored here, and it is archived on Zenodo under
+[doi:10.5281/zenodo.23998784](https://doi.org/10.5281/zenodo.23998784).
 
 ## Data in `data/`
 
