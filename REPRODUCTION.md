@@ -213,9 +213,16 @@ where the published run gives `7.6626`. Only `M phi0'' = -A` is physical. The or
 code hard-codes `7.66260615`, the value its own training produced, and a configuration that copies
 that number while freezing free energies from a different run scales the diffusive terms by the
 ratio of the two mobilities - a factor of 1.50 here - so the transfer solves a different equation.
-`configs/ks/apply.yaml` therefore lists `mobility` in `apply.freeze` and inherits it along with the
-free energies. The symptom, if this is wrong, is unmistakable: the observation term sits near 0.7
-and never moves, where a healthy run reaches 1e-9.
+Because a configuration should not be able to get this wrong, the mobility is not something the
+transfer config has to list: `GIMLET_common/params.py` declares it a companion of `free0`/`free1`
+(`COMPANION_SCALARS`), and the loader carries it over with them whichever way `apply.freeze` is
+written, printing the inherited value. The symptom, if a setup ever does get this wrong, is
+unmistakable: the observation term sits near 0.7 and never moves, where a healthy run reaches 1e-9.
+
+Nothing has to be converted for this: `checkpoints/params.npz` already stores `mobility` alongside
+the network weights, so any run of this code, old or new, carries its own gauge. The one case that
+needs the number supplied by hand is the paper's own TensorFlow weights, where the mobility lives
+in `Model_total` and not in the `.h5`; `tools/convert_tf_weights.py --mobility` exists for that.
 
 **The gauge direction has to be stiff enough to optimise along.** The KS loss is invariant under
 `G -> lambda G`, `M -> M / lambda`, and the term `loss.gauge_weight * (mean|mu| - 1)^2` is what

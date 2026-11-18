@@ -112,6 +112,24 @@ def _init_icnn(p, rng, pre, d, L, N, convex=True):
                         else _glorot_uniform(rng, 1, N))
 
 
+# Scalars that are physically inseparable from a learned function: freezing the function while
+# taking the scalar from somewhere else changes the equation. For ks the loss is invariant under
+# G -> lambda G, M -> M/lambda, so the mobility a run settles on is a gauge choice and only the
+# product M phi0'' is physical. The transfer therefore has to inherit it with the free energies.
+COMPANION_SCALARS = {"ks": {"free0": ("mobility",), "free1": ("mobility",)}}
+
+
+def companion_scalars(cfg, frozen):
+    """Scalars that must be carried over together with the frozen prefixes."""
+    table = COMPANION_SCALARS.get(cfg.problem, {})
+    out = []
+    for f in frozen:
+        for k in table.get(f, ()):
+            if k not in out:
+                out.append(k)
+    return out
+
+
 def frozen_prefixes(cfg):
     """Prefixes frozen in apply mode (log_Re is a key, not a prefix)."""
     if not cfg.apply.enabled:

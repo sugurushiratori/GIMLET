@@ -7,7 +7,8 @@ import time
 import numpy as np
 
 from .data import data_weight, dissipation_bounds, read_data
-from .params import init_params, is_frozen, load_npz, save_npz, trainable_names
+from .params import (companion_scalars, init_params, is_frozen, load_npz, save_npz,
+                     trainable_names)
 from .sampling import domain_box, residual_points
 
 
@@ -53,6 +54,16 @@ class Setup:
         keys = [k for k in self.params0 if is_frozen(cfg, k)]
         if not keys:
             raise ValueError(f"no parameter matches apply.freeze={list(cfg.apply.freeze)}")
+        # Carry over the scalars that belong to the frozen functions whether or not the config
+        # lists them. Leaving one behind silently changes the equation the transfer solves.
+        extra = [k for k in companion_scalars(cfg, cfg.apply.freeze) if k in self.params0]
+        if extra:
+            missing = [k for k in extra if k not in w]
+            if missing:
+                raise ValueError(
+                    f"{src} has no {missing}, which must be inherited together with "
+                    f"{list(cfg.apply.freeze)}")
+            keys += [k for k in extra if k not in keys]
         miss = [k for k in keys if k not in w]
         if miss:
             raise ValueError(f"{src} does not contain the parameters to freeze: {miss[:5]}")
@@ -64,6 +75,9 @@ class Setup:
         self.frozen = keys
         print(f"apply: loaded {len(keys)} frozen parameters from {src} "
               f"({', '.join(sorted(set(k.split('.')[0] for k in keys)))})")
+        for k in extra:
+            print(f"apply: {k} = {float(w[k]):+.9e} inherited from the training run "
+                  f"(physics.{k}0 in the config is ignored)")
 
     def summary(self):
         c = self.cfg
