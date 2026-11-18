@@ -355,12 +355,17 @@ class Model:
 
     # ---- post-processing -----------------------------------------------------------------
     def free_curve(self, p, zgrid, j):
-        """ks: return phi_j(z) and phi_j'(z) (already shifted)."""
+        """ks: return phi_j(z) and phi_j'(z) - phi_j'(0).
+
+        The constant in phi' is removed for both free energies. It carries no physics - only
+        mu_xx enters the equation, so adding a constant to mu changes nothing - and leaving it
+        in would make the dphi_dq column of free{j}.tsv incomparable with the reference column
+        beside it, which has no constant. The residual uses phi1' shifted and phi0' unshifted,
+        exactly as the original code does; this affects the written curves only.
+        """
         z = zgrid.reshape(-1, 1)
         phi = self.free_phi(p, z, j)
-        d = self.free_dphi(p, z, j, create_graph=False)
-        if j == 1:
-            d = d - self.free_dphi0_at0(p, 1).detach()
+        d = self.free_dphi(p, z, j, create_graph=False) - self.free_dphi0_at0(p, j).detach()
         return torch.stack([phi.detach(), d.detach()], dim=1)
 
     def dissipation_curve(self, p, qgrid):

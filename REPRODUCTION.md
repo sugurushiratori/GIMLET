@@ -4,8 +4,8 @@ Reference numbers from the runs used for the published version, so that a new ru
 against something concrete. All runs below used the PyTorch backend in float64 on one NVIDIA
 GH200 MIG slice (2g.24gb).
 
-> **Status.** The Kuramoto-Sivashinsky entries and the rotated-frame run are marked *pending*:
-> they are being re-run and their numbers will be filled in before this package is tagged.
+> **Status.** Everything below is from a completed run except the Kuramoto-Sivashinsky transfer
+> (`paper_ks_apply`), which is still running.
 
 ## What to run
 
@@ -37,7 +37,7 @@ The `total` column of the last line of `loss_BFGS.dat`, after 100 000 quasi-Newt
 | `paper_ns_apply_cylinder` | 3.185801e-07 | 2.0 % |
 | `paper_nonnewton` | 1.448550e-07 | 1.2 % |
 | `paper_nonnewton_apply` | 1.485468e-06 | 7.0 % |
-| `paper_ks` | *pending* | |
+| `paper_ks` | -1.373198e+01 (log) | 0 rollbacks |
 | `paper_ks_apply` | *pending* | |
 | `paper_ns_rotation` | 1.214931e-07 | 0.00 % |
 
@@ -140,12 +140,39 @@ training run exactly, which is the cleanest statement of what transfers: one sca
 
 ### Kuramoto-Sivashinsky — free energies
 
-*Run pending.* The check is in `free0.tsv` and `free1.tsv`: the ratio of the third column
-(`dphi_dq`) to the fifth (`dphi_dq_true`) should be flat and close to 1. The reference column
-already carries the correct sign and the gauge factor.
+The check is in `free0.tsv` and `free1.tsv`: the ratio of the third column (`dphi_dq`) to the
+fifth (`dphi_dq_true`) should be flat and close to 1. The reference column carries the sign and
+the gauge factor, dividing by the mobility of the run, so a run that settles in a different gauge
+still gives 1.
 
-Evaluating the published weights gives, with the mobility `M = 7.66260615` that the published
-transfer run hard-codes:
+```bash
+python3 tools/check_free_ks.py paper_ks     # works on a checkpoint of a running job too
+```
+
+Our run gives, at 6.7e4 iterations with `M = 5.102711`:
+
+| | learned slope | reference | ratio | spread over q |
+|---|---|---|---|---|
+| `phi0'` | -7.654510e-02 | -A/M = -7.655244e-02 | +0.9999 | 0.01 % |
+| `phi1'` | +2.990688e-04 | +B/M = +2.990330e-04 | +1.0001 | 0.01 % |
+
+`M * phi0'' = -3.905876e-01` against `-A = -3.906250e-01`, a difference of **0.0096 %**.
+
+**The run was stopped at 6.7e4 of the 2e5 iterations of the published schedule, because it had
+converged.** Between iterations 59 359 and 64 359 the data term and the mobility were identical to
+five digits and the residual rose slightly; the line search was by then spending its whole budget
+per step without moving. The constitutive law had stopped improving too: 3e4 further iterations
+took `M phi0''` from 0.0137 % to 0.0096 % of the reference. Running the remaining 1.4e5 iterations
+costs about 2.5 days of GPU time and changes nothing. The configuration keeps `epochs: 200000`, so
+a reader who runs it reaches the same answer, only later.
+
+The gauge our run settles in is not the published one: `M = 5.10` against `M = 7.66`. The gauge is
+fixed by `(mean|mu| - 1)^2`, and the mean is taken over residual points that RAD chooses afresh in
+every run, so the value of `lambda` is not reproducible. What is reproducible is the gauge-invariant
+statement, `M phi0''` against `-A`, which is why the reference column divides by the learned `M`.
+
+Evaluating the published weights the same way gives, with the mobility `M = 7.66260615` that the
+published transfer run hard-codes:
 
 | | Learned slope | Reference | Ratio |
 |---|---|---|---|

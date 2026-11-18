@@ -285,11 +285,10 @@ class Model:
 
     # ---- post-processing ----------------------------------------------------------------
     def free_curve(self, p, zgrid, j):
-        """ks: return phi_j(z) and the shifted phi_j'(z) as an (N, 2) array."""
+        """ks: return phi_j(z) and phi_j'(z) - phi_j'(0) as an (N, 2) array (see the torch version)."""
         phi = jax.vmap(lambda z: self.free_phi(p, z, j))(zgrid)
         d = jax.vmap(lambda z: self.free_dphi(p, z, j))(zgrid)
-        if j == 1:
-            d = d - self.free_dphi(p, jnp.zeros((), dtype=zgrid.dtype), 1)
+        d = d - self.free_dphi(p, jnp.zeros((), dtype=zgrid.dtype), j)
         return jnp.stack([phi, d], axis=1)
 
     def dissipation_curve(self, p, qgrid):
