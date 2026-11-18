@@ -39,7 +39,7 @@ The `total` column of the last line of `loss_BFGS.dat`, after 100 000 quasi-Newt
 | `paper_nonnewton_apply` | 1.485468e-06 | 7.0 % |
 | `paper_ks` | *pending* | |
 | `paper_ks_apply` | *pending* | |
-| `paper_ns_rotation` | *pending* | |
+| `paper_ns_rotation` | 1.214931e-07 | 0.00 % |
 
 "Frozen steps" is the fraction of quasi-Newton iterations in which `total` did not change at all.
 It should stay below a few per cent. A large value means the line search is failing repeatedly,
@@ -81,6 +81,23 @@ learned fluid is Newtonian.
 
 The transfer run freezes the potential learned on the Re 400 cavity, applies it to flow past a
 cylinder at Re 20, and recovers the ratio 20 to within 0.6 % on its own.
+
+### Rotated frames sharpen the potential
+
+Running the same cavity with `configs/ns2d/rotation.yaml` — five PINNs, one shared dissipation
+potential, the data rotated into five frames 72 degrees apart — gives a visibly better potential
+than the single-frame run:
+
+| | `nu` overall | across shear-rate quartiles | difference from 1/400 | non-Newtonian residual |
+|---|---|---|---|---|
+| `paper_ns` (one frame) | 0.002466 | 0.002456 ... 0.002485 | 0.6 ... 1.8 % | 0.207 |
+| `paper_ns_rotation` (five frames) | **0.002497** | **0.002496 ... 0.002498** | **0.12 %** | **0.016** |
+
+The residual is the part of `F` that is not proportional to `Lap u`. With `symmetry: none` a single
+frame leaves the null parts of the potential undetermined, and they survive in `F` at the 20 % level.
+Requiring one potential to satisfy the equations in five rotated frames removes them: the residual
+drops by a factor of 13 and `nu` becomes flat in the shear rate to 0.08 %. That is the quantitative
+content of imposing isotropy weakly.
 
 The tool also reports a "non-Newtonian residual" of 0.1 ... 0.2 which does **not** go to zero for a
 Newtonian fluid: on an only approximately divergence-free PINN field the gauge parts of the
