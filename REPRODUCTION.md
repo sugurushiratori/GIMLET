@@ -207,6 +207,16 @@ evaluations instead of one. `torch-ssbroyden` exposes `new_batch()` for this; `G
 calls it immediately after resampling. On the KS case this alone took the cost from 0.76 to
 0.26 s per iteration.
 
+**The transfer must inherit the mobility, not be told it.** The gauge `G -> lambda G`,
+`M -> M/lambda` means a training run's mobility is not reproducible: ours settled at `M = 5.1027`
+where the published run gives `7.6626`. Only `M phi0'' = -A` is physical. The original transfer
+code hard-codes `7.66260615`, the value its own training produced, and a configuration that copies
+that number while freezing free energies from a different run scales the diffusive terms by the
+ratio of the two mobilities - a factor of 1.50 here - so the transfer solves a different equation.
+`configs/ks/apply.yaml` therefore lists `mobility` in `apply.freeze` and inherits it along with the
+free energies. The symptom, if this is wrong, is unmistakable: the observation term sits near 0.7
+and never moves, where a healthy run reaches 1e-9.
+
 **The gauge direction has to be stiff enough to optimise along.** The KS loss is invariant under
 `G -> lambda G`, `M -> M / lambda`, and the term `loss.gauge_weight * (mean|mu| - 1)^2` is what
 picks one `lambda`. The original code weights it 1e-5, which leaves that direction nearly flat:

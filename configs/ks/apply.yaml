@@ -19,13 +19,24 @@ model:
 # i.e. at the value learned by 13_train.
 # Here M = softplus(mobility), so the raw value below satisfies softplus(x) = 7.66260615.
 physics:
+  # Only used if `mobility` is dropped from apply.freeze below. The original 19_apply hard-codes
+  # softplus(mobility) = 7.66260615, the value ITS training run produced.
   mobility0: 7.662135958765    # softplus -> 7.66260615
   train_mobility: false
 
 apply:
   enabled: true
   weights: paper_ks/checkpoints/params.npz
-  freeze: [free0, free1]
+  # The mobility is frozen together with the free energies, and inherited from the training run.
+  #
+  # It cannot be hard-coded. The loss is invariant under G -> lambda G, M -> M/lambda, and lambda
+  # is fixed by a mean over residual points that RAD draws afresh, so the mobility a training run
+  # settles on is not reproducible: ours came out at 5.1027 where the paper's run gave 7.6626.
+  # Only the product is physical: M phi0'' = -A. Freezing phi0 and phi1 from one run while forcing
+  # the mobility of another scales the diffusive terms by the ratio of the two - a factor of 1.50
+  # here - and the transfer then solves a different equation. The observation term stalls around
+  # 0.7 instead of reaching 1e-9, which is how this was found.
+  freeze: [free0, free1, mobility]
 
 train:
   quasi_newton: {epochs: 500000}
