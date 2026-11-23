@@ -44,5 +44,7 @@ loss:
 
 train:
   log_every: 500
-  adam: {epochs: 1000, lr: 1.0e-3, weight_decay: 0.0}
+  # original 03_NS/13_train, 42_apply_cylinder, 56_train_rotation72 and 04_nonNewton/41_train,
+  # 42_apply: keras.optimizers.Adam(learning_rate=1e-2). Only 01_Burgers uses 1e-3.
+  adam: {epochs: 1000, lr: 1.0e-2, weight_decay: 0.0}
   quasi_newton: {epochs: 100000, chunk: 1000, method: ssbroyden, block: 1, return_best: false}

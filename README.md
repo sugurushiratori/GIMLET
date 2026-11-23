@@ -54,7 +54,7 @@ transfer (`apply`) run that freezes the learned potential and re-uses it on a di
 | 1D Burgers | `configs/burgers1d/paper.yaml` | 10 000 | 10 000 | 100 000 | viscosity `eta(u_x)` |
 | &nbsp;&nbsp;transfer | `configs/burgers1d/apply.yaml` | 10 000 | 10 000 | 100 000 | — (potential frozen) |
 | Kuramoto-Sivashinsky | `configs/ks/paper.yaml` | 5 000 | 30 000 | 200 000 | free energies `phi0(u)`, `phi1(u_x)` |
-| &nbsp;&nbsp;transfer | `configs/ks/apply.yaml` | 30 000 | 30 000 | 500 000 | — (free energies frozen) |
+| &nbsp;&nbsp;transfer | `configs/ks/apply.yaml` | 10 000 | 30 000 | 500 000 | — (free energies frozen) |
 | Lid-driven cavity, Re 400 | `configs/ns2d/paper.yaml` | 10 000 | 20 000 | 100 000 | dissipation potential |
 | &nbsp;&nbsp;transfer to cylinder, Re 20 | `configs/ns2d/apply_cylinder.yaml` | 10 000 | 20 000 | 100 000 | Reynolds-number ratio |
 | &nbsp;&nbsp;rotated frames (Fig. 9) | `configs/ns2d/rotation.yaml` | 10 000 | 5 x 10 000 | 100 000 | dissipation potential, 5 PINNs |

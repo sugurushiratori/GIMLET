@@ -2,21 +2,24 @@
 
     python tools/check_paper_weights_ks.py
 
-The TensorFlow weights in ``weights/02_KS_19_apply_model_G{0,1}.weights.h5`` are mapped onto the
-parameter layout of this code and evaluated with the PyTorch backend. Two things are verified:
+The TensorFlow weights in ``weights/02_KS_17_apply_*.weights.h5`` are mapped onto the parameter
+layout of this code and evaluated with the PyTorch backend. Three things are verified:
 
-1. the learned slopes, multiplied by the mobility M = 7.66260615 that the paper's transfer run
-   hard-codes, reproduce the reference coefficients A = 100/16^2 and B = 100/16^4 with the signs
-   the equation requires (phi0 concave, phi1 convex);
+1. the learned slopes, multiplied by the mobility M that the paper's transfer run hard-codes,
+   reproduce the reference coefficients A = 100/16^2 and B = 100/16^4 with the signs the equation
+   requires (phi0 concave, phi1 convex);
 2. the residual u_t + a u u_x - M mu_xx evaluated directly on the data is small, whereas forcing
-   phi0' to a constant - the best a convex phi0 could do - leaves a residual two orders larger.
+   phi0' to a constant - the best a convex phi0 could do - leaves a residual two orders larger;
+3. the PINN of the transfer run reproduces dataset B, t in [0.70, 0.80], to the maximum absolute
+   error quoted in the paper for the model application.
 
 Expected output::
 
-    phi0' (u)    slope = -5.097489e-02   reference -5.097809e-02   ratio +0.9999
-    phi1' (u_x)  slope = +1.991220e-04   reference +1.991332e-04   ratio +0.9999
-    paper phi0 (concave)   |R|/|u_t| = 1.3276e-02
-    phi0' = 0 (best convex) |R|/|u_t| = 3.4006e+00
+    phi0' (u)    slope = -5.097489e-02   reference -5.097496e-02   ratio +1.0000
+    phi1' (u_x)  slope = +1.991220e-04   reference +1.991209e-04   ratio +1.0000
+    paper phi0 (concave)    |R|/|u_t| = 1.3268e-02
+    phi0' = 0 (best convex) |R|/|u_t| = 3.4009e+00
+    max |u_PINN - u_data| = 2.3023e-03
 
 Requires h5py in addition to the PyTorch backend requirements.
 """
@@ -36,7 +39,8 @@ torch.set_default_dtype(torch.float64)
 
 W_DIR = os.path.join(ROOT, "weights")
 MAT = os.path.join(ROOT, "data", "02_KS", "ks_chaotic.mat")
-M = 7.66260615                  # 02_KS/19_apply/Model_total.py of the original code
+# 02_KS/17_apply/Model_total.py hard-codes the raw coeff at 7.66260615 and uses softplus(coeff).
+M = float(np.log1p(np.exp(-7.66260615)) + 7.66260615)
 A = 100.0 / 16.0 ** 2           # coefficient of u_xx
 B = 100.0 / 16.0 ** 4           # coefficient of u_xxxx
 a = 100.0 / 16.0                # coefficient of u u_x
@@ -62,8 +66,8 @@ def h5_to_params(path, pre, n_layers=4):
 
 
 P = {}
-P.update(h5_to_params(os.path.join(W_DIR, "02_KS_19_apply_model_G0.weights.h5"), "free0"))
-P.update(h5_to_params(os.path.join(W_DIR, "02_KS_19_apply_model_G1.weights.h5"), "free1"))
+P.update(h5_to_params(os.path.join(W_DIR, "02_KS_17_apply_model_G0.weights.h5"), "free0"))
+P.update(h5_to_params(os.path.join(W_DIR, "02_KS_17_apply_model_G1.weights.h5"), "free1"))
 P = {k: torch.tensor(v) for k, v in P.items()}
 RANGE = [(torch.tensor([-3.0]), torch.tensor([3.0])),
          (torch.tensor([-20.0]), torch.tensor([20.0]))]
@@ -125,3 +129,41 @@ print("  phi0' = 0 (best convex) |R|/|u_t| = %.4e" % (rms(R_convex) / rms(ut)))
 print()
 print("The first number is limited by the finite-difference u_t; forcing convexity is %.0f times worse."
       % (rms(R_convex) / rms(R)))
+
+# ---- 3. the transfer PINN against dataset B ---------------------------------------------------
+T_WINDOW = (0.70, 0.80)                 # dataset B of the paper, section 3.3
+X_RANGE = (0.0, 2 * np.pi)
+
+with h5py.File(os.path.join(W_DIR, "02_KS_17_apply_PINN.weights.h5"), "r") as f:
+    it = {}
+    f.visititems(lambda n, o: it.__setitem__(n, o[()]) if isinstance(o, h5py.Dataset) else None)
+    n_hidden = sum(1 for k in it if k.startswith("hiddenLayers/") and k.endswith("vars/0"))
+    layers = [(it["hiddenLayers/dense%s/vars/0" % ("" if l == 0 else "_%d" % l)],
+               it["hiddenLayers/dense%s/vars/1" % ("" if l == 0 else "_%d" % l)])
+              for l in range(n_hidden)]
+    out = [v for k, v in sorted(it.items()) if k.startswith("layers/")]
+    layers.append((out[0], out[1]))
+
+if "usol" in d:                                    # original grid format
+    xb, tb, Ub = d["x"].ravel(), d["t"].ravel(), d["usol"]
+else:                                              # unified x / t / u format
+    xb, tb = np.unique(x_all), np.unique(t_all)
+    Ub = u_all.reshape(len(xb), len(tb))
+
+msk = (tb >= T_WINDOW[0] - 1e-12) & (tb <= T_WINDOW[1] + 1e-12)
+Tg, Xg = np.meshgrid(tb[msk], xb)
+Z = np.stack([Xg.ravel(), Tg.ravel()], axis=1)
+lo = np.array([X_RANGE[0], T_WINDOW[0]])
+hi = np.array([X_RANGE[1], T_WINDOW[1]])
+Z = 2.0 * (Z - lo) / (hi - lo) - 1.0               # the same input scaling as Model_PINN.scale
+for W_, b_ in layers[:-1]:
+    Z = np.tanh(Z @ W_ + b_)
+u_pred = (Z @ layers[-1][0] + layers[-1][1]).ravel()
+u_ref = Ub[:, msk].ravel()
+
+print()
+print("transfer PINN on dataset B, t in [%.2f, %.2f]  (%d of %d time levels, %d points)"
+      % (T_WINDOW[0], T_WINDOW[1], int(msk.sum()), len(tb), u_ref.size))
+print("  max |u_PINN - u_data| = %.4e      (paper: 2e-3 for the model application)"
+      % np.abs(u_pred - u_ref).max())
+print("  relative L2 error     = %.4e" % (np.linalg.norm(u_pred - u_ref) / np.linalg.norm(u_ref)))

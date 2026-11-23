@@ -43,6 +43,10 @@ fi
 for TAG in $VARIANTS; do
     case "$TAG" in
       base)     OPTS="" ;;
+      # 0. 論文どおりの設定。paper.yaml はゲージ項と行探索の予算だけ論文から外して
+      #    あるので、それを論文の値に戻す。Adam の学習率を 1e-2 に直したあとで
+      #    その逸脱がまだ必要かを確かめるための比較対象。
+      orig)     OPTS="loss.gauge_weight=1.0e-5 train.quasi_newton.max_eval=0" ;;
       # 1. ゲージ方向を硬くする。この項は解で 0 になるので答えは歪まない
       gauge)    OPTS="loss.gauge_weight=1.0e-2" ;;
       # 2. 移動度を固定して縮退そのものを消す。起点から再開するときは

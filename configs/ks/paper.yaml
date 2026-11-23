@@ -58,7 +58,9 @@ loss:
 
 train:
   log_every: 500
-  adam: {epochs: 1000, lr: 1.0e-3, weight_decay: 0.0}
+  # original 13_train and 17_apply: keras.optimizers.Adam(learning_rate=1e-2).
+  # Only 01_Burgers uses 1e-3; KS, NS and the non-Newtonian case all use 1e-2.
+  adam: {epochs: 1000, lr: 1.0e-2, weight_decay: 0.0}
   quasi_newton:
     epochs: 200000
     chunk: 1000          # original code: iter_sub = min(1000, epochs_B)

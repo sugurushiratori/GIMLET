@@ -4,8 +4,15 @@ Reference numbers from the runs used for the published version, so that a new ru
 against something concrete. All runs below used the PyTorch backend in float64 on one NVIDIA
 GH200 MIG slice (2g.24gb).
 
-> **Status.** Everything below is from a completed run except the Kuramoto-Sivashinsky transfer
-> (`paper_ks_apply`), which is still running.
+> **Status.** The 1D Burgers, Navier-Stokes and non-Newtonian numbers are from completed runs of
+> the configurations as they now stand. `paper_ks`, `paper_ks_apply` and `paper_ns_rotation` are
+> still running and are marked *pending*.
+>
+> An earlier set of runs used `train.adam.lr = 1e-3` for KS, Navier-Stokes and the non-Newtonian
+> case, where the original code uses `1e-2`; everything affected has been re-run. For the
+> Navier-Stokes and non-Newtonian cases the correction changed little - the viscosities and the
+> Reynolds-number ratios moved by a few tenths of a per cent, in both directions. For KS it
+> changed a great deal: see *The Adam stage*.
 
 ## What to run
 
@@ -24,6 +31,18 @@ Each run writes `loss_Adam.dat`, `loss_BFGS.dat`, `result_train.tsv`, the learne
 (`dissipation.tsv`, `flow_curve.tsv`, or `free0.tsv` / `free1.tsv` for KS), `config_used.yaml`,
 and `checkpoints/`. A `COMPLETE` file marks a finished run.
 
+`loss_BFGS.dat` holds the history of **the current job only**. A run that stops at `max_seconds`
+and resumes renames the old file to `loss_BFGS1.dat`, `loss_BFGS2.dat`, ... (the behaviour of the
+original `run_train.py`), so on a queue with a wall-clock limit the full history is the
+concatenation of those files in order:
+
+```bash
+awk 'FNR>1 {i=int($1+0.5); if (i%10000==0) print}' \
+    paper_ks_apply/loss_BFGS[0-9]*.dat paper_ks_apply/loss_BFGS.dat
+```
+
+The checkpoint under `checkpoints/` is cumulative, so the run itself continues correctly.
+
 ## Final losses
 
 The `total` column of the last line of `loss_BFGS.dat`, after 100 000 quasi-Newton iterations
@@ -33,18 +52,23 @@ The `total` column of the last line of `loss_BFGS.dat`, after 100 000 quasi-Newt
 |---|---|---|
 | `paper_burgers` | 1.467456e-11 | 4.4 % |
 | `paper_burgers_apply` | 6.603066e-12 | 0.01 % |
-| `paper_ns` | 1.158503e-08 | 0.8 % |
-| `paper_ns_apply_cylinder` | 3.185801e-07 | 2.0 % |
-| `paper_nonnewton` | 1.448550e-07 | 1.2 % |
-| `paper_nonnewton_apply` | 1.485468e-06 | 7.0 % |
-| `paper_ks` | -1.373198e+01 (log) | 0 rollbacks |
+| `paper_ns` | 1.209439e-08 | 1.4 % |
+| `paper_ns_apply_cylinder` | 2.364216e-07 | 3.8 % |
+| `paper_nonnewton` | 2.265398e-07 | 1.2 % |
+| `paper_nonnewton_apply` | 2.331291e-06 | 5.4 % |
+| `paper_ks` | -1.556974e+01 (log), stopped at 103 578 | 20.0 %, 0 rollbacks |
 | `paper_ks_apply` | *pending* | |
-| `paper_ns_rotation` | 1.214931e-07 | 0.00 % |
+| `paper_ns_rotation` | 1.256176e-07 | 0.2 % |
 
 "Frozen steps" is the fraction of quasi-Newton iterations in which `total` did not change at all.
 It should stay below a few per cent. A large value means the line search is failing repeatedly,
 which in this code was caused by not telling the quasi-Newton optimiser that the residual points
-had been resampled (see *Pitfalls* below).
+had been resampled (see *Pitfalls* below). On a queue the history is split across files, so:
+
+```bash
+cat paper_ns/loss_BFGS[0-9]*.dat paper_ns/loss_BFGS.dat 2>/dev/null | awk \
+  '!/^#/ {if (NR>1 && $2==p) f++; p=$2; n++} END {printf "%.2f %% (%d/%d)\n", 100*f/n, f, n}'
+```
 
 For 1D Burgers the published run reached 2.698e-11 and Table A.3 of the paper quotes 2.743e-11.
 
@@ -76,11 +100,11 @@ learned fluid is Newtonian.
 
 | | Learned `Re` ratio | `nu` across shear-rate quartiles | Expected | Difference |
 |---|---|---|---|---|
-| `paper_ns` | 1 (fixed) | 0.002456 ... 0.002485 | 1/400 = 0.0025 | 0.6 ... 1.8 % |
-| `paper_ns_apply_cylinder` | **19.8816** | 0.048895 ... 0.050534 | 1/20 = 0.05 | within 2.2 % |
+| `paper_ns` | 1 (fixed) | 0.002468 ... 0.002507 | 1/400 = 0.0025 | -1.3 ... +0.3 % |
+| `paper_ns_apply_cylinder` | **19.9094** | 0.047738 ... 0.051492 | 1/20 = 0.05 | -4.5 ... +3.0 % |
 
 The transfer run freezes the potential learned on the Re 400 cavity, applies it to flow past a
-cylinder at Re 20, and recovers the ratio 20 to within 0.6 % on its own.
+cylinder at Re 20, and recovers the ratio 20 to within 0.5 % on its own.
 
 ### Rotated frames sharpen the potential
 
@@ -90,14 +114,14 @@ than the single-frame run:
 
 | | `nu` overall | across shear-rate quartiles | difference from 1/400 | non-Newtonian residual |
 |---|---|---|---|---|
-| `paper_ns` (one frame) | 0.002466 | 0.002456 ... 0.002485 | 0.6 ... 1.8 % | 0.207 |
-| `paper_ns_rotation` (five frames) | **0.002497** | **0.002496 ... 0.002498** | **0.12 %** | **0.016** |
+| `paper_ns` (one frame) | 0.002472 | 0.002468 ... 0.002507 | -1.3 ... +0.3 % | 0.185 |
+| `paper_ns_rotation` (five frames) | **0.002497** | **0.002493 ... 0.002497** | **0.12 %** | **0.068** |
 
 The residual is the part of `F` that is not proportional to `Lap u`. With `symmetry: none` a single
 frame leaves the null parts of the potential undetermined, and they survive in `F` at the 20 % level.
 Requiring one potential to satisfy the equations in five rotated frames removes them: the residual
-drops by a factor of 13 and `nu` becomes flat in the shear rate to 0.08 %. That is the quantitative
-content of imposing isotropy weakly.
+drops by a factor of 2.7, the error in `nu` by a factor of 10, and `nu` becomes flat in the shear
+rate to 0.16 %. That is the quantitative content of imposing isotropy weakly.
 
 The tool also reports a "non-Newtonian residual" of 0.1 ... 0.2 which does **not** go to zero for a
 Newtonian fluid: on an only approximately divergence-free PINN field the gauge parts of the
@@ -109,21 +133,22 @@ shear rate is the meaningful test.
 The ground truth is the `nu` field stored in the data. Compare it with `flow_curve.tsv`:
 
 ```bash
-python3 tools/check_paper_weights_nonnewton.py    # the published weights, for reference
+python3 tools/check_flow_curve.py paper_nonnewton   # this run
+python3 tools/check_paper_weights_nonnewton.py      # the published weights, for reference
 ```
 
-| `gamma_dot` | True `nu` | Published run | A run of this code |
+| `gamma_dot` | True `nu` | Published run | `paper_nonnewton` |
 |---|---|---|---|
-| 0.30 | 2.181e-03 | −21.6 % | −22.3 % |
-| 0.60 | 1.952e-03 | −12.5 % | −12.9 % |
-| 1.00 | 1.803e-03 | −5.9 % | −5.9 % |
-| 2.00 | 1.643e-03 | +0.4 % | +1.1 % |
-| 4.00 | 1.531e-03 | +2.2 % | +3.3 % |
-| 8.00 | 1.447e-03 | +1.4 % | +2.3 % |
-| 15.0 | 1.395e-03 | +0.4 % | +0.7 % |
-| 25.0 | 1.363e-03 | +0.1 % | −0.1 % |
+| 0.30 | 2.181e-03 | −21.6 % | −23.6 % |
+| 0.60 | 1.952e-03 | −12.5 % | −14.5 % |
+| 1.00 | 1.803e-03 | −5.9 % | −7.6 % |
+| 2.00 | 1.643e-03 | +0.4 % | −0.2 % |
+| 4.00 | 1.531e-03 | +2.2 % | +3.1 % |
+| 8.00 | 1.447e-03 | +1.4 % | +3.0 % |
+| 15.0 | 1.395e-03 | +0.4 % | +1.3 % |
+| 25.0 | 1.363e-03 | +0.1 % | +0.4 % |
 
-The two agree to 1.1 % at worst. Above `gamma_dot` of about 2 the learned viscosity is within a few
+The two agree to 2.0 points at worst. Above `gamma_dot` of about 2 the learned viscosity is within a few
 per cent of the truth; below it the curve flattens and underestimates `nu`. That is a property of
 the published result, and it has a physical reason: the low-shear region is the core and the
 corners of the cavity, where the viscous force `~ nu * gamma_dot` is small and therefore barely
@@ -133,7 +158,7 @@ The transfer run learns a single number, the Reynolds-number ratio:
 
 | | Learned | Expected | Difference |
 |---|---|---|---|
-| `paper_nonnewton_apply` | 3.997218 | 400 / 100 = 4 | −0.07 % |
+| `paper_nonnewton_apply` | 3.991586 | 400 / 100 = 4 | −0.21 % |
 
 Because the potential is frozen, the relative errors of the transfer run match those of the
 training run exactly, which is the cleanest statement of what transfers: one scalar.
@@ -149,38 +174,112 @@ still gives 1.
 python3 tools/check_free_ks.py paper_ks     # works on a checkpoint of a running job too
 ```
 
-Our run gives, at 6.7e4 iterations with `M = 5.102711`:
+The transfer run learns no constitutive law - it only solves dataset B with the frozen one - so
+what it has to be judged on is the error of its PINN against that data. `tools/check_pinn_ks.py`
+prints it from a checkpoint, in the form the paper quotes (3e-4 for the discovery run on dataset
+A, 2e-3 for the transfer on dataset B):
+
+```bash
+python3 tools/check_pinn_ks.py paper_ks_apply
+```
+
+Our run gives, at 1.036e5 iterations with `M = 3.345594`:
 
 | | learned slope | reference | ratio | spread over q |
 |---|---|---|---|---|
-| `phi0'` | -7.654510e-02 | -A/M = -7.655244e-02 | +0.9999 | 0.01 % |
-| `phi1'` | +2.990688e-04 | +B/M = +2.990330e-04 | +1.0001 | 0.01 % |
+| `phi0'` | -1.167498e-01 | -A/M = -1.167580e-01 | +0.9999 | 0.01 % |
+| `phi1'` | +4.561037e-04 | +B/M = +4.560861e-04 | +1.0000 | 0.01 % |
 
-`M * phi0'' = -3.905876e-01` against `-A = -3.906250e-01`, a difference of **0.0096 %**.
+`M * phi0'' = -3.905975e-01` against `-A = -3.906250e-01`, a difference of **0.0070 %**.
 
-**The run was stopped at 6.7e4 of the 2e5 iterations of the published schedule, because it had
-converged.** Between iterations 59 359 and 64 359 the data term and the mobility were identical to
-five digits and the residual rose slightly; the line search was by then spending its whole budget
-per step without moving. The constitutive law had stopped improving too: 3e4 further iterations
-took `M phi0''` from 0.0137 % to 0.0096 % of the reference. Running the remaining 1.4e5 iterations
-costs about 2.5 days of GPU time and changes nothing. The configuration keeps `epochs: 200000`, so
-a reader who runs it reaches the same answer, only later.
+**The run was stopped at 103 578 of the 200 000 iterations of the published schedule, because it
+had gone past its best point.** The loss bottomed out at -15.6186 at iteration 100 579 and then
+rose, while the time per 1000 iterations went from 486 s to about 1950 s: the line search was
+spending its whole budget and giving ground. One chunk in five of the whole run ended with the
+loss not having moved at all. The configuration keeps `epochs: 200000`, so a reader who runs it
+sees the same thing happen.
 
-The gauge our run settles in is not the published one: `M = 5.10` against `M = 7.66`. The gauge is
+**The constitutive law is not monotone in the loss.** `M phi0''` passed through the reference at
+about 33 000 iterations, where its error was 0.0014 %, and drifted back out to 0.0070 % by 103 578
+while the loss fell by a further factor of five. By then the total is 1.7e-07, of which the L2
+penalty on the PINN weights is 1.4e-07: once the residual and the data term are below that floor,
+the optimiser is mostly shrinking weights, and the recovered coefficient wanders. The per-point
+spread of the ratio is 0.01 %, the same order as the deviation, so 1e-5 is about what this
+implementation resolves. The published weights reach 0.00014 %.
+
+The gauge our run settles in is not the published one: `M = 3.35` against `M = 7.66`. The gauge is
 fixed by `(mean|mu| - 1)^2`, and the mean is taken over residual points that RAD chooses afresh in
 every run, so the value of `lambda` is not reproducible. What is reproducible is the gauge-invariant
 statement, `M phi0''` against `-A`, which is why the reference column divides by the learned `M`.
 
 Evaluating the published weights the same way gives, with the mobility `M = 7.66260615` that the
-published transfer run hard-codes:
+published transfer run uses. Its code hard-codes the raw value 7.66260615 and applies softplus to
+it, so `M = 7.66307612`:
 
 | | Learned slope | Reference | Ratio |
 |---|---|---|---|
-| `phi0'` | −5.097489e-02 | −A/M = −5.097809e-02 | +0.9999 |
-| `phi1'` | +1.991220e-04 | +B/M = +1.991332e-04 | +0.9999 |
+| `phi0'` | −5.097489e-02 | −A/M = −5.097496e-02 | +1.0000 |
+| `phi1'` | +1.991220e-04 | +B/M = +1.991209e-04 | +1.0000 |
 
 with `A = 100/16^2` and `B = 100/16^4`, i.e. the gauge is exactly `lambda = 1/M`.
-`tools/check_paper_weights_ks.py` reproduces this and also evaluates the residual on the data.
+`tools/check_paper_weights_ks.py` reproduces this, evaluates the residual on the data, and checks
+the PINN of the published transfer run against dataset B:
+
+```
+transfer PINN on dataset B, t in [0.70, 0.80]  (26 of 251 time levels, 13312 points)
+  max |u_PINN - u_data| = 2.3023e-03      (paper: 2e-3 for the model application)
+  relative L2 error     = 8.4497e-05
+```
+
+## Stopping early
+
+`train.quasi_newton.epochs` is the published schedule, and the configurations keep it, so a reader
+who runs them reaches the same answer. It is not a target to be reached for its own sake: what the
+run has to deliver is a constitutive law, or a solution, of a stated accuracy, and the schedule is
+long enough that the last part of it buys very little. The published KS transfer, for instance, is
+within a factor of 4.3 of its final data term after 150 000 of its 500 000 iterations.
+
+A run may therefore be stopped once it has stopped improving, as long as the iteration it was
+stopped at is recorded next to its numbers. The criteria used here:
+
+| Run | Deliverable | Stop when |
+|---|---|---|
+| `paper_ks` | the free energies | `M phi0''` improves by less than ~30 % over 20 000 iterations and the per-point ratio spread of `tools/check_free_ks.py` is below 0.1 % |
+| `paper_ks_apply` | the solution on dataset B | `tools/check_pinn_ks.py` reaches the published 2.3e-03 |
+| the others | a viscosity or a Reynolds-number ratio | the quantity in *Physical quantities* is within a per cent and flat |
+
+To stop a run on a queue: `qdel` the job (and any copy it has already resubmitted), then
+
+```bash
+qsub -q debug-mig -N GMfin -v CASE=ks 93_finalize.pbs
+```
+
+which skips the training loop, writes the curves, `result_train.tsv` and `COMPLETE` from the
+current checkpoint, and so lets a transfer run that is waiting on it start. It must not be run on
+a login node: resuming evaluates `residual.n_points x candidates_factor` RAD candidates at once.
+
+## The Adam stage
+
+Every run starts with 1000 epochs of Adam before the quasi-Newton stage. It looks like a detail,
+and for the physics it is, but the quasi-Newton stage builds a dense inverse Hessian from where
+Adam left it, and that handicap is never recovered.
+
+The original code uses `learning_rate=1e-2` for Kuramoto-Sivashinsky, Navier-Stokes and the
+non-Newtonian case, and `1e-3` only for 1D Burgers. The configurations here had `1e-3` everywhere,
+which is how the runs recorded above were made. The KS transfer shows what that costs. Comparing
+its data term against the published run's own loss file at the same iteration count:
+
+| quasi-Newton iterations | `OBS`, this code (lr 1e-3) | `OBS`, published run | ratio |
+|---|---|---|---|
+| 20 000 | 4.412e-05 | 1.144e-05 | 3.9 |
+| 50 000 | 2.104e-06 | 3.871e-07 | 5.4 |
+| 100 000 | 1.152e-06 | 8.002e-08 | 14 |
+| 150 000 | 7.812e-07 | 4.939e-08 | 16 |
+| 500 000 | — | 1.140e-08 | — |
+
+The published run is essentially converged by 150 000: the remaining 350 000 iterations buy it
+only a factor of 4.3. A run that is a factor of 16 behind at that point does not catch up by
+running longer, and the data term is what the maximum absolute error of the transfer is made of.
 
 ## Settings that matter
 
@@ -194,7 +293,9 @@ Defaults in `base.yaml` are not the published settings. Always start from `paper
 | `loss.l2`, `loss.l2_scope` | The L2 penalty applies to the PINN weights only. |
 | `model.free.convex` | KS only, and `false`. Forcing the free energies to be convex makes the published solution unrepresentable. |
 | `physics.train_Re` | True only for the two transfer runs that learn a Reynolds-number ratio. |
-| `physics.mobility0`, `train_mobility` | The KS transfer run fixes the mobility at 7.66260615. |
+| `physics.mobility0`, `train_mobility` | The KS transfer run freezes the mobility. It must be inherited from the training run it reuses the free energies from, not hard-coded: this code does that automatically. |
+| `data.t_window`, `domain.t` | The two KS datasets are time slabs of one solution: `[0.40, 0.45]` for discovery (dataset A) and `[0.70, 0.80]` for the transfer (dataset B). |
+| `train.adam.lr` | `1e-2` everywhere except 1D Burgers, which uses `1e-3`. See *The Adam stage*. |
 
 ## Pitfalls
 
@@ -232,11 +333,19 @@ magnitude, and the line search cannot get back. In our runs this ended the train
 `log(total) = -8` every time. Raising the weight to **1e-2** and giving the line search
 **`max_eval: 30`** instead of 8 takes the same run past that point with no rollback at all:
 
-| setting | loss after an equal wall-clock budget | rollbacks |
-|---|---|---|
-| as published (1e-5, max_eval 8) | -7.98 | 1131 |
-| mobility frozen instead | +54.97 (diverged) | 1141 |
-| **1e-2 and max_eval 30** | **-11.07** | **0** |
+Both variants below were started from scratch with the published Adam learning rate of 1e-2 and
+given the same two hours of wall-clock time (`miyabi/92_probe_ks.pbs`, `VARIANTS="orig both"`).
+Equal wall-clock rather than equal iterations, because a run whose line search is failing spends
+its iterations cheaply:
+
+| setting | `log(total)` after 2 h | iterations reached | rollbacks |
+|---|---|---|---|
+| as published (gauge 1e-5, default line search) | -1.59 | 11 856 | 1303 |
+| **gauge 1e-2 and max_eval 30** | **-14.10** | **19 958** | **0** |
+
+An earlier version of this comparison, run from a stalled checkpoint and with the Adam learning
+rate ten times too small, gave -7.98 against -11.07. Correcting the learning rate did not rescue
+the published setting: it still spends its whole budget on rollbacks.
 
 The gauge term is zero at the solution, so this changes the path and not the answer: the learned
 `M phi0''` moved from -3.885e-01 (0.54 % from the reference) to -3.9017e-01 (0.12 %). Both are

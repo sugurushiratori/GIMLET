@@ -36,7 +36,10 @@ except ImportError:
     BACKEND = "jax"
 
 
-def sample(cfg, box, n=6000, margin=0.08, seed=0):
+N_POINTS = int(os.environ.get("EVAL_N", "6000"))   # EVAL_N=1500 for a quick look on a busy node
+
+
+def sample(cfg, box, n=N_POINTS, margin=0.08, seed=0):
     """Interior points, outside the cylinder when there is one."""
     lo, hi = box[:, 0], box[:, 1]
     exc = exclusion(cfg)
