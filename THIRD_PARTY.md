@@ -44,3 +44,10 @@ against the nominal 100/16, 100/16^2 and 100/16^4, i.e. the standard KS equation
 TensorFlow checkpoints written by the original implementation used for the paper. They are
 included so that the published constitutive laws can be inspected without retraining
 (`tools/check_paper_weights_ks.py`, `tools/check_paper_weights_nonnewton.py`).
+
+Each file is named after the directory of the original implementation that wrote it. The
+Kuramoto-Sivashinsky files come from `02_KS/17_apply`, which is the run behind Fig. 4(f-j): its
+`tmax` is 0.80, its PINN is 5 x 30, and its PINN weights reproduce dataset B to the maximum
+absolute error of 2.3e-03 quoted in the paper. That directory has a near-identical sibling,
+`19_apply`, written after submission, with `tmax = 1.0`, a 5 x 40 PINN and `Nobs = 30000`; it is
+not the published run and nothing here is taken from it.
