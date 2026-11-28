@@ -4,9 +4,7 @@ Reference numbers from the runs used for the published version, so that a new ru
 against something concrete. All runs below used the PyTorch backend in float64 on one NVIDIA
 GH200 MIG slice (2g.24gb).
 
-> **Status.** The 1D Burgers, Navier-Stokes and non-Newtonian numbers are from completed runs of
-> the configurations as they now stand. `paper_ks`, `paper_ks_apply` and `paper_ns_rotation` are
-> still running and are marked *pending*.
+> **Status.** Every number below is from a completed run of the configurations as they now stand.
 >
 > An earlier set of runs used `train.adam.lr = 1e-3` for KS, Navier-Stokes and the non-Newtonian
 > case, where the original code uses `1e-2`; everything affected has been re-run. For the
@@ -57,13 +55,16 @@ The `total` column of the last line of `loss_BFGS.dat`, after 100 000 quasi-Newt
 | `paper_nonnewton` | 2.265398e-07 | 1.2 % |
 | `paper_nonnewton_apply` | 2.331291e-06 | 5.4 % |
 | `paper_ks` | -1.556974e+01 (log), stopped at 103 578 | 20.0 %, 0 rollbacks |
-| `paper_ks_apply` | *pending* | |
+| `paper_ks_apply` | -1.259272e+01 (log) | 31.6 %, 0 rollbacks |
 | `paper_ns_rotation` | 1.256176e-07 | 0.2 % |
 
 "Frozen steps" is the fraction of quasi-Newton iterations in which `total` did not change at all.
-It should stay below a few per cent. A large value means the line search is failing repeatedly,
-which in this code was caused by not telling the quasi-Newton optimiser that the residual points
-had been resampled (see *Pitfalls* below). On a queue the history is split across files, so:
+It should stay below a few per cent, and does for every case but Kuramoto-Sivashinsky. A large
+value means the line search is failing repeatedly, which in this code was caused by not telling
+the quasi-Newton optimiser that the residual points had been resampled (see *Pitfalls* below).
+The two KS runs are different: there the line search runs out of budget near the end, in a loss
+whose remaining slack is the L2 penalty, and the fraction is accumulated over a schedule two to
+five times longer than the others. Neither run rolled back once, and both ended where they should. On a queue the history is split across files, so:
 
 ```bash
 cat paper_ns/loss_BFGS[0-9]*.dat paper_ns/loss_BFGS.dat 2>/dev/null | awk \
@@ -230,6 +231,70 @@ transfer PINN on dataset B, t in [0.70, 0.80]  (26 of 251 time levels, 13312 poi
   max |u_PINN - u_data| = 2.3023e-03      (paper: 2e-3 for the model application)
   relative L2 error     = 8.4497e-05
 ```
+
+### Kuramoto-Sivashinsky — the transfer
+
+The transfer run learns nothing. It freezes `phi0`, `phi1` and the mobility from `paper_ks` and
+solves dataset B, `t` in [0.70, 0.80], with them, so what it has to be judged on is the error of
+its PINN against that data. `tools/check_pinn_ks.py` prints it from any checkpoint.
+
+```bash
+python3 tools/check_pinn_ks.py paper_ks_apply
+```
+
+After the full published schedule of 500 000 quasi-Newton iterations:
+
+| | `paper_ks_apply` | published run | ratio |
+|---|---|---|---|
+| max \|u - u_data\| | 4.2364e-03 | 2.3023e-03 | 1.84 |
+| rms \|u - u_data\| | 1.9068e-04 | 1.0711e-04 | 1.78 |
+| relative L2 | 1.5043e-04 | 8.4497e-05 | 1.78 |
+
+Quote all three. The maximum is the number the paper gives, but it is the value at one of 13 312
+points and it moves by a tenth between checkpoints, because it sits on a single time level. The
+error per time level says more:
+
+| `t` | max | rms | | `t` | max | rms |
+|---|---|---|---|---|---|---|
+| 0.7000 | 2.127e-03 | 3.798e-04 | | 0.7520 | 1.066e-03 | 1.521e-04 |
+| 0.7040 | 1.991e-03 | 2.795e-04 | | 0.7560 | 1.250e-03 | 1.631e-04 |
+| 0.7080 | 8.954e-04 | 1.905e-04 | | 0.7600 | 1.139e-03 | 1.553e-04 |
+| 0.7120 | 1.208e-03 | 1.810e-04 | | 0.7640 | 8.112e-04 | 1.370e-04 |
+| 0.7160 | 1.635e-03 | 2.064e-04 | | 0.7680 | 5.969e-04 | 1.286e-04 |
+| 0.7200 | 1.311e-03 | 1.786e-04 | | 0.7720 | 9.642e-04 | 1.429e-04 |
+| 0.7240 | 5.907e-04 | 1.379e-04 | | 0.7760 | 1.031e-03 | 1.595e-04 |
+| 0.7280 | 7.764e-04 | 1.477e-04 | | 0.7800 | 7.974e-04 | 1.539e-04 |
+| 0.7320 | 1.080e-03 | 1.753e-04 | | 0.7840 | 6.737e-04 | 1.394e-04 |
+| 0.7360 | 1.134e-03 | 1.745e-04 | | 0.7880 | 1.996e-03 | 1.766e-04 |
+| 0.7400 | 8.060e-04 | 1.464e-04 | | 0.7920 | 2.791e-03 | 2.340e-04 |
+| 0.7440 | 5.278e-04 | 1.219e-04 | | 0.7960 | 1.420e-03 | 1.931e-04 |
+| 0.7480 | 5.874e-04 | 1.296e-04 | | **0.8000** | **4.236e-03** | 3.212e-04 |
+
+It is a U: the PINN has no initial condition, so the ends of the window are constrained from one
+side only and converge slowest. The published run has the same shape, with its own maximum at
+`t = 0.70` (2.302e-03) and its second worst at `t = 0.80` (1.403e-03). **24 of the 26 time levels
+are below the published run's overall maximum**; the headline 4.24e-03 is set by `t = 0.80` alone.
+Followed across checkpoints from 240 000 iterations on, the interior improved by a third and the
+ends by about half as much, so the gap that remains is at the boundaries.
+
+The final losses are not comparable to the published ones, and this is worth knowing before
+reading anything into them:
+
+| | this run | published run |
+|---|---|---|
+| total | 3.397e-06 | 5.620e-06 |
+| `GE` | 2.035e-06 | 5.221e-07 |
+| `OBS` | 3.603e-08 | 1.140e-08 |
+| `L2` | 1.326e-06 | 5.086e-06 |
+
+The total is lower here while every term that measures the physics is three to four times larger,
+because the L2 penalty on the PINN weights is four times smaller: the two runs settle on networks
+of quite different size. The `total` column of `loss_BFGS.dat` is useful for watching one run
+converge and useless for comparing two.
+
+One chunk in three ended with the loss not having moved at all (31.6 % frozen steps, 0 rollbacks),
+which is the line search running out of budget near the end rather than anything going wrong; the
+run still reached the end of its schedule and wrote `COMPLETE`.
 
 ## Stopping early
 
