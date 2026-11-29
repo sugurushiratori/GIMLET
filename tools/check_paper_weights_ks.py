@@ -38,7 +38,7 @@ from GIMLET_torch.core import icnn_batch  # noqa: E402
 torch.set_default_dtype(torch.float64)
 
 W_DIR = os.path.join(ROOT, "weights")
-MAT = os.path.join(ROOT, "data", "02_KS", "ks_chaotic.mat")
+MAT = os.path.join(ROOT, "data", "02_KS", "KS_etdrk4.mat")
 # 02_KS/17_apply/Model_total.py hard-codes the raw coeff at 7.66260615 and uses softplus(coeff).
 M = float(np.log1p(np.exp(-7.66260615)) + 7.66260615)
 A = 100.0 / 16.0 ** 2           # coefficient of u_xx

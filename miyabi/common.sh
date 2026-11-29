@@ -91,7 +91,7 @@ check_data() {
     DATA_DIR=$root
     miss=""
     for f in 01_Burgers/Burgers_000.mat 01_Burgers/Burgers_001.mat \
-             02_KS/ks_chaotic.mat \
+             02_KS/KS_etdrk4.mat \
              03_NS/CFD_Re400.mat 03_NS/Re20_cylinder.mat \
              04_nonNewton/NN_Re400c.mat 04_nonNewton/NN_Re100c.mat; do
         [ -f "$root/$f" ] || miss="$miss $f"
@@ -103,7 +103,7 @@ check_data() {
         echo "" >&2
         echo "  論文のデータ (code_data_orig_paper) をこの構成で置いてください:" >&2
         echo "    <data_root>/01_Burgers/Burgers_000.mat, Burgers_001.mat" >&2
-        echo "    <data_root>/02_KS/ks_chaotic.mat" >&2
+        echo "    <data_root>/02_KS/KS_etdrk4.mat" >&2
         echo "    <data_root>/03_NS/CFD_Re400.mat, Re20_cylinder.mat" >&2
         echo "    <data_root>/04_nonNewton/NN_Re400c.mat, NN_Re100c.mat" >&2
         echo "" >&2
@@ -120,7 +120,7 @@ from scipy.io import whosmat
 root = os.environ["DATA_ROOT_CHECK"]
 want = {"01_Burgers/Burgers_000.mat": {"x", "t", "u"},
         "01_Burgers/Burgers_001.mat": {"x", "t", "u"},
-        "02_KS/ks_chaotic.mat":       {"x", "t", "u"},
+        "02_KS/KS_etdrk4.mat":       {"x", "t", "u"},
         "03_NS/CFD_Re400.mat":        {"x", "y", "u", "v"},
         "03_NS/Re20_cylinder.mat":    {"x", "y", "u", "v"},
         "04_nonNewton/NN_Re400c.mat": {"x", "y", "u", "v"},
@@ -163,7 +163,7 @@ job_name() {
 list_data() {
     root=${DATA_DIR:-${DATA_ROOT:-$(cd "$GIMLET/.." && pwd)}}
     for f in 01_Burgers/Burgers_000.mat 01_Burgers/Burgers_001.mat \
-             02_KS/ks_chaotic.mat \
+             02_KS/KS_etdrk4.mat \
              03_NS/CFD_Re400.mat 03_NS/Re20_cylinder.mat \
              04_nonNewton/NN_Re400c.mat 04_nonNewton/NN_Re100c.mat; do
         ls -lL --time-style=+%F\ %T "$root/$f" 2>&1 | sed 's|^|  |'

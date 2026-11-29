@@ -13,7 +13,7 @@ set by `domain` there, which is not always the whole file (see the cylinder belo
 |---|---|---|---|---|
 | `01_Burgers/Burgers_000.mat` | x, t, u | 51 712 | 512 x 101 | `burgers1d/paper.yaml` |
 | `01_Burgers/Burgers_001.mat` | x, t, u | 51 712 | 512 x 101 | `burgers1d/apply.yaml` |
-| `02_KS/ks_chaotic.mat` | x, t, u | 128 512 | 512 x 251 | `ks/paper.yaml`, `ks/apply.yaml` |
+| `02_KS/KS_etdrk4.mat` | x, t, u | 128 512 | 512 x 251 | `ks/paper.yaml`, `ks/apply.yaml` |
 | `03_NS/CFD_Re400.mat` | x, y, u, v, p | 40 401 | 201 x 201 | `ns2d/paper.yaml`, `ns2d/rotation.yaml` |
 | `03_NS/Re20_cylinder.mat` | x, y, u, v, p | 53 700 | unstructured | `ns2d/apply_cylinder.yaml` |
 | `04_nonNewton/NN_Re400c.mat` | x, y, u, v, p, nu | 160 801 | 401 x 401 | `nonnewton/paper.yaml` |

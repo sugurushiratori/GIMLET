@@ -41,7 +41,7 @@ ls v2/miyabi/                     # 00_check.pbs など 7 ファイル
 ```
 <data_root>/01_Burgers/Burgers_000.mat      学習用 (dataset A)
 <data_root>/01_Burgers/Burgers_001.mat      転送用 (dataset B)
-<data_root>/02_KS/ks_chaotic.mat            KS（学習・転送とも同じファイル、時間帯で切る）
+<data_root>/02_KS/KS_etdrk4.mat            KS（学習・転送とも同じファイル、時間帯で切る）
 <data_root>/03_NS/CFD_Re400.mat             キャビティ Re=400
 <data_root>/03_NS/Re20_cylinder.mat         円柱 Re=20
 <data_root>/04_nonNewton/NN_Re400c.mat      非ニュートン Re=400

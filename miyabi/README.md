@@ -41,7 +41,7 @@ Python 環境は次の順で決まる。
 
 ```
 <data_root>/01_Burgers/Burgers_000.mat, Burgers_001.mat
-<data_root>/02_KS/ks_chaotic.mat
+<data_root>/02_KS/KS_etdrk4.mat
 <data_root>/03_NS/CFD_Re400.mat, Re20_cylinder.mat
 <data_root>/04_nonNewton/NN_Re400c.mat, NN_Re100c.mat
 ```

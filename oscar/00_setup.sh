@@ -152,7 +152,7 @@ DATA_ROOT=${DATA_ROOT:-}
 _droot_arg=""
 [ -n "$DATA_ROOT" ] && _droot_arg="data_root=$DATA_ROOT"
 _root=${DATA_ROOT:-$(cd "$GIMLET/.." && pwd)}
-if [ ! -f "$_root/02_KS/ks_chaotic.mat" ]; then
+if [ ! -f "$_root/02_KS/KS_etdrk4.mat" ]; then
     echo "  データが無いので飛ばします（探した場所: $_root）"
 else
     for c in configs/ks/paper.yaml configs/ks/apply.yaml; do

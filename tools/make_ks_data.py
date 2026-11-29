@@ -1,4 +1,4 @@
-"""Generate data/02_KS/ks_chaotic.mat from the equation, with no external data.
+"""Generate data/02_KS/KS_etdrk4.mat from the equation, with no external data.
 
     python3 tools/make_ks_data.py [output.mat]
 
@@ -81,11 +81,12 @@ def solve(n=N, h=DT, dt_out=DT_OUT, t_end=T_END, m_contour=32):
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "02_KS", "ks_chaotic.mat")
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "02_KS", "KS_etdrk4.mat")
     t0 = time.time()
     x, t, u = solve()
     x = np.append(x, 2.0 * np.pi)                         # repeat the periodic point, as stored
     u = np.vstack([u, u[:1]])
     xx, tt = np.meshgrid(x, t, indexing="ij")
-    sio.savemat(out, {"x": xx.reshape(-1, 1), "t": tt.reshape(-1, 1), "u": u.reshape(-1, 1)})
+    sio.savemat(out, {"x": xx.reshape(-1, 1), "t": tt.reshape(-1, 1), "u": u.reshape(-1, 1)},
+                do_compression=True)
     print("%s   %d x %d points   %.1f s" % (out, len(x), len(t), time.time() - t0))

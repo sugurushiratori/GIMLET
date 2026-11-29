@@ -49,7 +49,7 @@ preferred-citation:
 references:
   - type: article
     title: "Respecting causality for training physics-informed neural networks"
-    notes: "Origin of the Kuramoto-Sivashinsky problem setup of section 3.3; data/02_KS/ks_chaotic.mat is regenerated independently by tools/make_ks_data.py."
+    notes: "Origin of the Kuramoto-Sivashinsky problem setup of section 3.3; data/02_KS/KS_etdrk4.mat is regenerated independently by tools/make_ks_data.py."
     journal: "Computer Methods in Applied Mechanics and Engineering"
     volume: 421
     year: 2024

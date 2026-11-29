@@ -14,6 +14,9 @@ Relation to the original formats
             -> x, t, u, flattened with x outer and t inner: u[k] = usol[i, j], k = i*Nt + j.
             This is the order GIMLET_common/data.py used to build with meshgrid, so with the
             same seed the observation points and the training result are unchanged.
+            No file in data/ needs this any more - data/02_KS/KS_etdrk4.mat is written in the
+            common layout by tools/make_ks_data.py - but the branch is kept for anyone bringing
+            in a Kuramoto-Sivashinsky field that is still in the grid format.
 * NS / non-Newtonian : already in the common layout; only checked, never rewritten.
 
 Usage
@@ -33,7 +36,6 @@ import numpy as np
 from scipy.io import loadmat, savemat
 
 ONE_D = ["01_Burgers/Burgers_000.mat", "01_Burgers/Burgers_001.mat"]
-KS = ["02_KS/ks_chaotic.mat"]
 TWO_D = ["03_NS/CFD_Re400.mat", "03_NS/Re20_cylinder.mat",
          "04_nonNewton/NN_Re400c.mat", "04_nonNewton/NN_Re100c.mat"]
 
@@ -102,7 +104,7 @@ def main():
     root = Path(a.data_root).resolve()
     out_root = Path(a.out).resolve() if a.out else root
     n_bad = 0
-    for rel in ONE_D + KS + TWO_D:
+    for rel in ONE_D + TWO_D:
         src = root / rel
         if not src.exists():
             print(f"[missing ] {rel}")

@@ -97,7 +97,7 @@ _droot_arg=""
 [ -n "$DATA_ROOT" ] && _droot_arg="data_root=$DATA_ROOT"
 _root=${DATA_ROOT:-$(cd "$GIMLET/.." && pwd)}
 _miss=""
-for f in 01_Burgers/Burgers_000.mat 01_Burgers/Burgers_001.mat 02_KS/ks_chaotic.mat \
+for f in 01_Burgers/Burgers_000.mat 01_Burgers/Burgers_001.mat 02_KS/KS_etdrk4.mat \
          03_NS/CFD_Re400.mat 03_NS/Re20_cylinder.mat \
          04_nonNewton/NN_Re400c.mat 04_nonNewton/NN_Re100c.mat; do
     [ -f "$_root/$f" ] || _miss="$_miss $f"

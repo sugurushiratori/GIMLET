@@ -8,7 +8,7 @@ seed: 5555
 precision: float64
 
 data:
-  name: 02_KS/ks_chaotic.mat
+  name: 02_KS/KS_etdrk4.mat
   n_data: 5000
   noise: 0.0
   split_ratio: 0.8
