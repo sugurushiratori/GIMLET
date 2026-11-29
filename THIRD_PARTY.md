@@ -35,15 +35,27 @@ file, how it was computed, and which configuration uses it.
 Six of the seven files are our own calculations (Fourier spectral for 1D Burgers, OpenFOAM-v2412
 for the two cavities, Nektar++ for the cylinder) and are covered by this repository's MIT licence.
 
-**`data/02_KS/ks_chaotic.mat` is not ours.** It is the Kuramoto-Sivashinsky field from the open
-dataset of
+**`data/02_KS/ks_chaotic.mat` is not ours and is not MIT.** It is the Kuramoto-Sivashinsky field
+from the dataset accompanying
 
 > S. Wang, S. Sankaran and P. Perdikaris, *Respecting causality for training physics-informed
 > neural networks*, Computer Methods in Applied Mechanics and Engineering **421** (2024) 116813,
 > [doi:10.1016/j.cma.2024.116813](https://doi.org/10.1016/j.cma.2024.116813)
 
-and is redistributed here, unchanged in value and only re-laid-out, under that dataset's own
-terms. Anyone reusing it should cite that paper as well as this one.
+distributed at <https://github.com/PredictiveIntelligenceLab/CausalPINNs> under the
+**Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International** licence
+([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)). It is redistributed here
+under that licence, with its values unchanged and its arrays re-laid-out into this repository's
+flat layout by `tools/unify_data_mat.py`; [`data/02_KS/LICENCE.txt`](data/02_KS/LICENCE.txt)
+records the attribution and the change.
+
+**What that means for anyone reusing this repository.** That one file, and anything derived from
+it, may be used for non-commercial purposes only, must carry the attribution above, and must be
+passed on under CC BY-NC-SA 4.0. The licence does not reach the rest of the repository: collecting
+a CC-licensed work alongside other material does not place that material under the same terms, so
+the code, the other six data files and the weights remain MIT. A commercial user has to leave
+`ks_chaotic.mat` out, which costs them the Kuramoto-Sivashinsky case and nothing else; the file
+can be fetched from the upstream repository and converted with `tools/unify_data_mat.py`.
 
 ## Weights in `weights/`
 

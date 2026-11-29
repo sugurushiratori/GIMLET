@@ -47,6 +47,23 @@ preferred-citation:
     - family-names: Karniadakis
       given-names: "George Em"
 references:
+  - type: article
+    title: "Respecting causality for training physics-informed neural networks"
+    notes: "Source of data/02_KS/ks_chaotic.mat, redistributed under CC BY-NC-SA 4.0."
+    journal: "Computer Methods in Applied Mechanics and Engineering"
+    volume: 421
+    year: 2024
+    number: 116813
+    doi: "10.1016/j.cma.2024.116813"
+    repository-code: "https://github.com/PredictiveIntelligenceLab/CausalPINNs"
+    license: "CC-BY-NC-SA-4.0"
+    authors:
+      - family-names: Wang
+        given-names: Sifan
+      - family-names: Sankaran
+        given-names: Shyam
+      - family-names: Perdikaris
+        given-names: Paris
   - type: software
     title: "torch-ssbroyden: self-scaled Broyden optimisers for PyTorch"
     doi: "10.5281/zenodo.23998784"

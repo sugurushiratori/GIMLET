@@ -2,6 +2,10 @@ MIT License
 
 Copyright (c) 2026 Suguru Shiratori and the GIMLET authors
 
+This licence covers everything in this repository EXCEPT data/02_KS/ks_chaotic.mat, which is
+redistributed from a third party under CC BY-NC-SA 4.0 (non-commercial use only). See
+data/02_KS/LICENCE.txt and THIRD_PARTY.md.
+
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights

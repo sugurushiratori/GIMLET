@@ -136,5 +136,9 @@ your work, this repository.
 
 ## Licence
 
-MIT, see [`LICENSE`](LICENSE). Third-party code and the provenance of the data and weights are
-documented in [`THIRD_PARTY.md`](THIRD_PARTY.md).
+MIT, see [`LICENSE`](LICENSE) -- with one exception. `data/02_KS/ks_chaotic.mat` is redistributed
+from the dataset of Wang, Sankaran and Perdikaris (CMAME **421** (2024) 116813) under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), so that file alone is
+non-commercial and share-alike; everything else, including the code, the other six data files and
+the weights, is MIT. Third-party code and the provenance of the data and weights are documented in
+[`THIRD_PARTY.md`](THIRD_PARTY.md).

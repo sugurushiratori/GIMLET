@@ -38,13 +38,18 @@ transfer:
 
 ## Kuramoto-Sivashinsky
 
-**This field is not ours.** It is taken from the open dataset of
+**This field is not ours, and it is the one file here that is not MIT.** It comes from the
+dataset of
 
 > S. Wang, S. Sankaran and P. Perdikaris, *Respecting causality for training physics-informed
 > neural networks*, Computer Methods in Applied Mechanics and Engineering **421** (2024) 116813,
 > [doi:10.1016/j.cma.2024.116813](https://doi.org/10.1016/j.cma.2024.116813)
 
-a chaotic KS solution for `phi(x, 0) = cos(x) (1 + sin(x))`, computed with a Fourier spectral
+distributed at <https://github.com/PredictiveIntelligenceLab/CausalPINNs> under
+**CC BY-NC-SA 4.0**: non-commercial use only, attribution required, and derivatives under the
+same licence. See [`LICENCE.txt`](02_KS/LICENCE.txt) next to it and `THIRD_PARTY.md`.
+
+It is a chaotic KS solution for `phi(x, 0) = cos(x) (1 + sin(x))`, computed with a Fourier spectral
 method with 512 modes and 4th-order Runge-Kutta at a time step of 1e-5. What is stored here is
 512 x 251: `x` is 512 points over [0, 2 pi] **inclusive**, so the first and last column are the
 same physical point and one of them has to be dropped before taking a periodic derivative;
