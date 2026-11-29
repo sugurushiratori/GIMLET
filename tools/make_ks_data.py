@@ -1,4 +1,4 @@
-"""Generate data/02_KS/KS_etdrk4.mat from the equation, with no external data.
+"""Generate data/02_KS/KS_etdrk4.mat.
 
     python3 tools/make_ks_data.py [output.mat]
 
@@ -19,17 +19,8 @@ same values; a periodic derivative has to drop one of them.
 
 Takes about twenty seconds.
 
-This reproduces the field used in the paper, which came from the dataset of S. Wang, S. Sankaran
-and P. Perdikaris, Computer Methods in Applied Mechanics and Engineering 421 (2024) 116813
-(<https://github.com/PredictiveIntelligenceLab/CausalPINNs>), to 5.5e-12 at t = 0.45 and 9.5e-11
-at t = 0.80, the ends of the two time windows the paper uses. The two are therefore
-interchangeable here: the training data is sampled from this field at the 1e-4 level and the
-published result is quoted at 2.3e-03. The agreement is not a coincidence and not a copy. The problem is
-well posed and both discretisations are far past convergence, so they integrate the same
-solution; the growth from 1e-15 to 2e-10 over t in [0, 1] is this flow's own Lyapunov amplification acting on
-double-precision rounding. It does not depend on the grid either: at N = 511, 512, 1022 and 2044
-the Fourier coefficients up to |k| = 40 agree with the published field to 2.6e-11. N = 511 is
-chosen only so that the output lands on the stored sample points without interpolation.
+The problem setup is from S. Wang, S. Sankaran and P. Perdikaris, Computer Methods in Applied
+Mechanics and Engineering 421 (2024) 116813.
 """
 import os
 import sys

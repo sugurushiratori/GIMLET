@@ -34,8 +34,8 @@ model:
     neurons: 10
     u_range:  [[-3.0, 3.0]]
     ux_range: [[-20.0, 20.0]]
-    # The original 13_train uses INN1, which is NOT convexity constrained. KS has a positive
-    # u_xx coefficient, so phi0 must be concave; forcing convexity makes the solution unrepresentable.
+    # KS has a positive u_xx coefficient, so phi0 must be concave: the free energies here are not
+    # convexity constrained. The second law still holds, through the positive mobility.
     convex: false
 
 physics:
@@ -48,11 +48,9 @@ loss:
   l2: 1.0e-11                # original Model_total: loss_L2 *= 1e-11
   l2_scope: pinn
   # (mean|mu| - 1)^2, which fixes the gauge G -> lambda G, M -> M/lambda.
-  # The original code uses 1e-5. That leaves the gauge direction almost flat, the inverse Hessian
-  # nearly singular, and a quasi-Newton step along it overshoots so far that the line search cannot
-  # recover: the run dies at log(total) ~ -8. At 1e-2 the same run goes past it with no rollback at
-  # all. The term is zero at the solution, so this changes the path, not the answer. See
-  # REPRODUCTION.md.
+  # Deviation from the published settings: the original code uses 1e-5, which leaves that
+  # direction too flat for the quasi-Newton step to follow. The term is zero at the solution, so
+  # this changes the path and not the answer. See REPRODUCTION.md, Pitfalls.
   gauge_weight: 1.0e-2
   log_total: true            # the original code minimises log(total)
 
@@ -64,8 +62,8 @@ train:
   quasi_newton:
     epochs: 200000
     chunk: 1000          # original code: iter_sub = min(1000, epochs_B)
-    max_eval: 30         # the line search needs room to back out of the stiff gauge valley;
-                         #   the default of 8 is not enough here
+    max_eval: 30         # deviation from the default of 8: the line search needs room to back
+                         #   out of the stiff gauge direction. See REPRODUCTION.md, Pitfalls.
     method: ssbroyden
     block: 1
     return_best: false

@@ -54,15 +54,9 @@ Fitting `u_t + a u u_x - D u_xx = 0` to the stored fields, with spectral `x` der
 
 ## Kuramoto-Sivashinsky
 
-The paper took this field from the dataset of
-
-> S. Wang, S. Sankaran and P. Perdikaris, *Respecting causality for training physics-informed
-> neural networks*, Computer Methods in Applied Mechanics and Engineering **421** (2024) 116813,
-> [doi:10.1016/j.cma.2024.116813](https://doi.org/10.1016/j.cma.2024.116813)
-
-whose data is CC BY-NC-SA 4.0. **The file here is not theirs**: it is written by
-`tools/make_ks_data.py`, which solves the same equation from the same initial condition and agrees
-with the published dataset to 9.5e-11 over the whole window the paper uses. See `THIRD_PARTY.md`.
+Written by `tools/make_ks_data.py`, which takes about twenty seconds. The problem setup is from
+S. Wang, S. Sankaran and P. Perdikaris, *Respecting causality for training physics-informed neural
+networks*, Computer Methods in Applied Mechanics and Engineering **421** (2024) 116813.
 
 It is a chaotic KS solution of
 
@@ -90,11 +84,10 @@ with `R^2 = 1.00000000`. A second-order `t` difference instead gives 0.9916 for 
 is the *same* for all three terms is the signature of an error in `u_t` alone, since it is `u_t`
 that the three are fitted against.
 
-The field does not depend on the grid. Running `make_ks_data.py` at N = 511, 512, 1022 and 2044
-and comparing Fourier coefficients up to `|k| = 40`, which is well past the dissipation scale
-`sqrt(b/c) = 16`, gives the same field to 2.6e-11 at `t = 1` in every case. N = 511 is chosen only
-so that the output lands on the stored sample points without interpolation. Re-running the script
-reproduces the file shipped here exactly, bit for bit, on the same platform.
+The field does not depend on the grid: run the script at N = 511, 512, 1022 or 2044 and the
+Fourier coefficients up to `|k| = 40`, well past the dissipation scale `sqrt(b/c) = 16`, agree
+with each other to 2.6e-11 at `t = 1`. N = 511 is what the script uses; the stored `x` axis is
+those 511 points with the periodic endpoint repeated.
 
 The two time slabs the paper calls dataset A and dataset B are cut out of this one field by
 `data.t_window`: [0.40, 0.45] for the discovery run, [0.70, 0.80] for the transfer.

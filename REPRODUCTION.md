@@ -4,14 +4,6 @@ Reference numbers from the runs used for the published version, so that a new ru
 against something concrete. All runs below used the PyTorch backend in float64 on one NVIDIA
 GH200 MIG slice (2g.24gb).
 
-> **Status.** Every number below is from a completed run of the configurations as they now stand.
->
-> An earlier set of runs used `train.adam.lr = 1e-3` for KS, Navier-Stokes and the non-Newtonian
-> case, where the original code uses `1e-2`; everything affected has been re-run. For the
-> Navier-Stokes and non-Newtonian cases the correction changed little - the viscosities and the
-> Reynolds-number ratios moved by a few tenths of a per cent, in both directions. For KS it
-> changed a great deal: see *The Adam stage*.
-
 ## What to run
 
 ```bash
@@ -60,11 +52,12 @@ The `total` column of the last line of `loss_BFGS.dat`, after 100 000 quasi-Newt
 
 "Frozen steps" is the fraction of quasi-Newton iterations in which `total` did not change at all.
 It should stay below a few per cent, and does for every case but Kuramoto-Sivashinsky. A large
-value means the line search is failing repeatedly, which in this code was caused by not telling
-the quasi-Newton optimiser that the residual points had been resampled (see *Pitfalls* below).
-The two KS runs are different: there the line search runs out of budget near the end, in a loss
-whose remaining slack is the L2 penalty, and the fraction is accumulated over a schedule two to
-five times longer than the others. Neither run rolled back once, and both ended where they should. On a queue the history is split across files, so:
+value means the line search is failing repeatedly; the usual cause is not telling the quasi-Newton
+optimiser that the residual points have been resampled (see *Pitfalls*). The two KS runs are
+different: there the line search runs out of budget near the end, in a loss whose remaining slack
+is the L2 penalty, over a schedule two to five times longer than the others. Neither rolled back.
+
+On a queue the history is split across files, so:
 
 ```bash
 cat paper_ns/loss_BFGS[0-9]*.dat paper_ns/loss_BFGS.dat 2>/dev/null | awk \
@@ -175,15 +168,6 @@ still gives 1.
 python3 tools/check_free_ks.py paper_ks     # works on a checkpoint of a running job too
 ```
 
-The transfer run learns no constitutive law - it only solves dataset B with the frozen one - so
-what it has to be judged on is the error of its PINN against that data. `tools/check_pinn_ks.py`
-prints it from a checkpoint, in the form the paper quotes (3e-4 for the discovery run on dataset
-A, 2e-3 for the transfer on dataset B):
-
-```bash
-python3 tools/check_pinn_ks.py paper_ks_apply
-```
-
 Our run gives, at 1.036e5 iterations with `M = 3.345594`:
 
 | | learned slope | reference | ratio | spread over q |
@@ -193,20 +177,19 @@ Our run gives, at 1.036e5 iterations with `M = 3.345594`:
 
 `M * phi0'' = -3.905975e-01` against `-A = -3.906250e-01`, a difference of **0.0070 %**.
 
-**The run was stopped at 103 578 of the 200 000 iterations of the published schedule, because it
-had gone past its best point.** The loss bottomed out at -15.6186 at iteration 100 579 and then
-rose, while the time per 1000 iterations went from 486 s to about 1950 s: the line search was
-spending its whole budget and giving ground. One chunk in five of the whole run ended with the
-loss not having moved at all. The configuration keeps `epochs: 200000`, so a reader who runs it
-sees the same thing happen.
+**The run was stopped at 103 578 of the 200 000 iterations of the published schedule.** The loss
+bottomed out at -15.6186 at iteration 100 579 and then rose, while the time per 1000 iterations
+went from 486 s to about 1950 s: the line search spends its whole budget and gives ground. The
+configuration keeps `epochs: 200000`, so a reader who runs it sees the same thing happen and can
+stop at the same place.
 
-**The constitutive law is not monotone in the loss.** `M phi0''` passed through the reference at
-about 33 000 iterations, where its error was 0.0014 %, and drifted back out to 0.0070 % by 103 578
-while the loss fell by a further factor of five. By then the total is 1.7e-07, of which the L2
-penalty on the PINN weights is 1.4e-07: once the residual and the data term are below that floor,
-the optimiser is mostly shrinking weights, and the recovered coefficient wanders. The per-point
-spread of the ratio is 0.01 %, the same order as the deviation, so 1e-5 is about what this
-implementation resolves. The published weights reach 0.00014 %.
+**The constitutive law is not monotone in the loss**, so do not read a lower loss as a better law.
+`M phi0''` is closest to the reference at about 33 000 iterations, at 0.0014 %, and has drifted
+to 0.0070 % by 103 578 while the loss falls by a further factor of five. By then the total is
+1.7e-07, of which the L2 penalty on the PINN weights is 1.4e-07: once the residual and the data
+term are below that floor the optimiser is mostly shrinking weights, and the recovered coefficient
+wanders. The per-point spread of the ratio is 0.01 %, the same order as the deviation, so 1e-5 is
+about what this implementation resolves. The published weights reach 0.00014 %.
 
 The gauge our run settles in is not the published one: `M = 3.35` against `M = 7.66`. The gauge is
 fixed by `(mean|mu| - 1)^2`, and the mean is taken over residual points that RAD chooses afresh in
@@ -273,9 +256,8 @@ error per time level says more:
 It is a U: the PINN has no initial condition, so the ends of the window are constrained from one
 side only and converge slowest. The published run has the same shape, with its own maximum at
 `t = 0.70` (2.302e-03) and its second worst at `t = 0.80` (1.403e-03). **24 of the 26 time levels
-are below the published run's overall maximum**; the headline 4.24e-03 is set by `t = 0.80` alone.
-Followed across checkpoints from 240 000 iterations on, the interior improved by a third and the
-ends by about half as much, so the gap that remains is at the boundaries.
+are below the published run's overall maximum**; the headline 4.24e-03 is set by `t = 0.80` alone, and
+what separates this run from the published one is the two boundary levels, not the interior.
 
 The final losses are not comparable to the published ones, and this is worth knowing before
 reading anything into them:
@@ -323,29 +305,6 @@ which skips the training loop, writes the curves, `result_train.tsv` and `COMPLE
 current checkpoint, and so lets a transfer run that is waiting on it start. It must not be run on
 a login node: resuming evaluates `residual.n_points x candidates_factor` RAD candidates at once.
 
-## The Adam stage
-
-Every run starts with 1000 epochs of Adam before the quasi-Newton stage. It looks like a detail,
-and for the physics it is, but the quasi-Newton stage builds a dense inverse Hessian from where
-Adam left it, and that handicap is never recovered.
-
-The original code uses `learning_rate=1e-2` for Kuramoto-Sivashinsky, Navier-Stokes and the
-non-Newtonian case, and `1e-3` only for 1D Burgers. The configurations here had `1e-3` everywhere,
-which is how the runs recorded above were made. The KS transfer shows what that costs. Comparing
-its data term against the published run's own loss file at the same iteration count:
-
-| quasi-Newton iterations | `OBS`, this code (lr 1e-3) | `OBS`, published run | ratio |
-|---|---|---|---|
-| 20 000 | 4.412e-05 | 1.144e-05 | 3.9 |
-| 50 000 | 2.104e-06 | 3.871e-07 | 5.4 |
-| 100 000 | 1.152e-06 | 8.002e-08 | 14 |
-| 150 000 | 7.812e-07 | 4.939e-08 | 16 |
-| 500 000 | — | 1.140e-08 | — |
-
-The published run is essentially converged by 150 000: the remaining 350 000 iterations buy it
-only a factor of 4.3. A run that is a factor of 16 behind at that point does not catch up by
-running longer, and the data term is what the maximum absolute error of the transfer is made of.
-
 ## Settings that matter
 
 The defaults are in `GIMLET_common/config.py`, with a per-problem `base.yaml` for 1D Burgers and
@@ -361,7 +320,7 @@ the Navier-Stokes cases. They are not the published settings. Always start from 
 | `physics.train_Re` | True only for the two transfer runs that learn a Reynolds-number ratio. |
 | `physics.mobility0`, `train_mobility` | The KS transfer run freezes the mobility. It must be inherited from the training run it reuses the free energies from, not hard-coded: this code does that automatically. |
 | `data.t_window`, `domain.t` | The two KS datasets are time slabs of one solution: `[0.40, 0.45]` for discovery (dataset A) and `[0.70, 0.80]` for the transfer (dataset B). |
-| `train.adam.lr` | `1e-2` everywhere except 1D Burgers, which uses `1e-3`. See *The Adam stage*. |
+| `train.adam.lr` | `1e-2` everywhere except 1D Burgers, which uses `1e-3`. The quasi-Newton stage builds its inverse Hessian from where Adam left off, and never recovers a bad start. |
 
 ## Pitfalls
 
@@ -375,8 +334,8 @@ calls it immediately after resampling. On the KS case this alone took the cost f
 0.26 s per iteration.
 
 **The transfer must inherit the mobility, not be told it.** The gauge `G -> lambda G`,
-`M -> M/lambda` means a training run's mobility is not reproducible: ours settled at `M = 5.1027`
-where the published run gives `7.6626`. Only `M phi0'' = -A` is physical. The original transfer
+`M -> M/lambda` means a training run's mobility is not reproducible: ours settles at `M = 3.3456`
+where the published run gives `7.6631`. Only `M phi0'' = -A` is physical. The original transfer
 code hard-codes `7.66260615`, the value its own training produced, and a configuration that copies
 that number while freezing free energies from a different run scales the diffusive terms by the
 ratio of the two mobilities - a factor of 1.50 here - so the transfer solves a different equation.
@@ -409,13 +368,8 @@ its iterations cheaply:
 | as published (gauge 1e-5, default line search) | -1.59 | 11 856 | 1303 |
 | **gauge 1e-2 and max_eval 30** | **-14.10** | **19 958** | **0** |
 
-An earlier version of this comparison, run from a stalled checkpoint and with the Adam learning
-rate ten times too small, gave -7.98 against -11.07. Correcting the learning rate did not rescue
-the published setting: it still spends its whole budget on rollbacks.
-
-The gauge term is zero at the solution, so this changes the path and not the answer: the learned
-`M phi0''` moved from -3.885e-01 (0.54 % from the reference) to -3.9017e-01 (0.12 %). Both are
-deviations from the published settings and are recorded as such. The transfer run sets
+The gauge term is zero at the solution, so this changes the path and not the answer. Both values
+are deviations from the published settings and are recorded as such. The transfer run sets
 `gauge_weight: 0`, because the original transfer code leaves the gauge term out of its loss
 entirely.
 
