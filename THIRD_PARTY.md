@@ -54,9 +54,13 @@ of the two time windows the paper uses, and every number in
 `REPRODUCTION.md` that touches this case is identical on either field - including the 2.3023e-03
 that the published weights give on dataset B.
 
-That agreement is neither a coincidence nor a copy: the equation has one solution, and what grows
+That agreement is neither a coincidence nor a copy. The problem is well posed and the two
+discretisations are both far past convergence, so they integrate the same solution; what grows
 from 1e-15 to 2e-10 over `t` in [0, 1] is this flow's own Lyapunov amplification acting on
-double-precision rounding. Wang et al. are cited because the paper's problem setup, down to the
+double-precision rounding. Nor is it a matter of having matched their grid: run `make_ks_data.py`
+at N = 511, 512, 1022 or 2044 and the Fourier coefficients agree with the published field to
+2.6e-11 all the same. N = 511 is chosen only so that the output lands on the stored sample points
+without interpolation. Wang et al. are cited because the paper's problem setup, down to the
 initial condition and the rescaling, is theirs; the file is ours and is MIT like the rest.
 
 ## Weights in `weights/`
