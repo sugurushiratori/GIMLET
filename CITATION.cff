@@ -9,7 +9,7 @@ type: software
 license: MIT
 repository-code: "https://github.com/sugurushiratori/GIMLET"
 version: "1.0.0"
-date-released: "2026-11-16"
+date-released: "2026-11-30"
 keywords:
   - physics-informed neural networks
   - constitutive modelling
