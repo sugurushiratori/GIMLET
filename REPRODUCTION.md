@@ -348,7 +348,8 @@ running longer, and the data term is what the maximum absolute error of the tran
 
 ## Settings that matter
 
-Defaults in `base.yaml` are not the published settings. Always start from `paper.yaml`.
+The defaults are in `GIMLET_common/config.py`, with a per-problem `base.yaml` for 1D Burgers and
+the Navier-Stokes cases. They are not the published settings. Always start from `paper.yaml`.
 
 | Setting | Why it matters |
 |---|---|

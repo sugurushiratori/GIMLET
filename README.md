@@ -4,7 +4,8 @@ Reference implementation and reproduction package for
 
 > S. Shiratori, E. Kiyani, K. Shukla and G. E. Karniadakis,
 > **GIMLET: Generalizable and Interpretable Model Learning through Embedded Thermodynamics**,
-> *Journal of Computational Physics* (2026). [doi:10.1016/j.jcp.2026.115566](https://doi.org/10.1016/j.jcp.2026.115566)
+> *Journal of Computational Physics* **570** (2027) 115566.
+> [doi:10.1016/j.jcp.2026.115566](https://doi.org/10.1016/j.jcp.2026.115566)
 
 GIMLET learns a **free energy** and a **dissipation potential** as neural networks instead of
 fitting a closure term directly. The constitutive law is then a functional derivative of those
@@ -91,7 +92,8 @@ GIMLET_torch/    PyTorch backend   (core.py = model and loss, train.py = driver)
 GIMLET_jax/      JAX backend
 GIMLET_tf/       TensorFlow backend (no Kuramoto-Sivashinsky support)
 configs/         one directory per problem; paper.yaml holds the published settings
-data/            the four datasets, as x / t / u or x / y / u / v
+data/            the seven data files, as flat x / t / u or x / y / u / v / p (/ nu) columns;
+                 data/README.md says what each one is and which config uses it
 weights/         TensorFlow checkpoints of the published runs
 tools/           environment check, cross-backend comparison, evaluation and conversion scripts
 tests/           property tests of the dissipation potential and of the gauge freedoms
@@ -120,8 +122,8 @@ A config declares the problem, the data, how the potential is parameterised, and
 
 ## Requirements
 
-Python 3.10 or newer, and one of PyTorch 2.x (recommended, and the backend used for the published
-runs), JAX, or TensorFlow 2.x. `h5py` is needed only by the two `check_paper_weights_*` scripts.
+Python 3.10 or newer (3.11 or newer for the JAX backend, which needs optimistix), and one of
+PyTorch 2.x (recommended, and the backend used for the published runs), JAX, or TensorFlow 2.x. `h5py` is needed only by the two `check_paper_weights_*` scripts.
 The PyTorch backend needs
 [`torch-ssbroyden`](https://github.com/sugurushiratori/torch-ssbroyden)
 ([doi:10.5281/zenodo.23998784](https://doi.org/10.5281/zenodo.23998784)) for the quasi-Newton step.

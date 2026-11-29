@@ -28,16 +28,22 @@ The PyTorch backend uses the self-scaled Broyden optimiser from
 
 ## Data in `data/`
 
-The four datasets are the ones used in the paper, converted to a common `x / t / u` (1D) or
-`x / y / u / v` (2D) layout; the values are unchanged. The Kuramoto-Sivashinsky field is a chaotic
-KS solution on `x` in [0, 2 pi], `t` in [0, 1]; fitting the data recovers
+The datasets are the ones used in the paper, converted to a common flat layout of one column
+vector per field; the values are unchanged. [`data/README.md`](data/README.md) describes each
+file, how it was computed, and which configuration uses it.
 
-```
-u_t + 6.197 u u_x + 0.3873 u_xx + 0.001513 u_xxxx = 0      (R^2 = 0.9999)
-```
+Six of the seven files are our own calculations (Fourier spectral for 1D Burgers, OpenFOAM-v2412
+for the two cavities, Nektar++ for the cylinder) and are covered by this repository's MIT licence.
 
-against the nominal 100/16, 100/16^2 and 100/16^4, i.e. the standard KS equation rescaled from
-`x` in [0, 32 pi], `t` in [0, 100].
+**`data/02_KS/ks_chaotic.mat` is not ours.** It is the Kuramoto-Sivashinsky field from the open
+dataset of
+
+> S. Wang, S. Sankaran and P. Perdikaris, *Respecting causality for training physics-informed
+> neural networks*, Computer Methods in Applied Mechanics and Engineering **421** (2024) 116813,
+> [doi:10.1016/j.cma.2024.116813](https://doi.org/10.1016/j.cma.2024.116813)
+
+and is redistributed here, unchanged in value and only re-laid-out, under that dataset's own
+terms. Anyone reusing it should cite that paper as well as this one.
 
 ## Weights in `weights/`
 

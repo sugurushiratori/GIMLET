@@ -1,6 +1,6 @@
 # GIMLET: all three backends in one environment (CPU, for tools/compare_backends.py).
 # Normally it is better to keep one virtual environment per backend -> install/README.md
-#   Install torch itself first, following install/PyTorch.md.
+#   Install torch itself first, following the PyTorch section of install/README.md.
 -r requirements/jax.txt
 -r requirements/torch.txt
 -r requirements/tf.txt

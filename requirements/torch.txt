@@ -1,6 +1,6 @@
 # GIMLET PyTorch backend (GIMLET_torch) - the backend used for the published runs.
 #   torch itself is installed differently for CPU and GPU, so install it first
-#   following install/PyTorch.md, then:  pip install -r requirements/torch.txt
+#   following the PyTorch section of install/README.md, then:  pip install -r requirements/torch.txt
 -r common.txt
 torch>=2.9              # uses the torch already installed; only the lower bound is checked here
 torch-ssbroyden @ git+https://github.com/sugurushiratori/torch-ssbroyden.git

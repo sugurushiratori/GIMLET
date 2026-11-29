@@ -6,4 +6,4 @@
 jax>=0.4.30
 equinox>=0.11
 optax>=0.2
-optimistix>=0.0.10      # SS-Broyden needs the lab build of optimistix (see install/JAX.md); stock optimistix falls back to BFGS
+optimistix>=0.0.10      # SS-Broyden needs the lab build of optimistix (see the JAX section of install/README.md); stock optimistix falls back to BFGS

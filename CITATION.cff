@@ -33,7 +33,9 @@ preferred-citation:
   type: article
   title: "GIMLET: Generalizable and Interpretable Model Learning through Embedded Thermodynamics"
   journal: "Journal of Computational Physics"
-  year: 2026
+  volume: 570
+  year: 2027
+  number: 115566
   doi: "10.1016/j.jcp.2026.115566"
   authors:
     - family-names: Shiratori
