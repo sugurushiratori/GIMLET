@@ -48,8 +48,9 @@ commercial use and requires derivatives to carry it too.
 
 So the file shipped here is not theirs. `tools/make_ks_data.py` solves the same equation from the
 same initial condition with a Fourier spectral discretisation and ETDRK4, and
-`data/02_KS/KS_etdrk4.mat` is its output. The name is deliberately not the upstream one. It agrees with the published dataset to 5.5e-12 at `t = 0.45` and
-9.5e-11 at `t = 0.80`, the ends of the two time windows the paper uses, and every number in
+`data/02_KS/KS_etdrk4.mat` is its output; the name is deliberately not the upstream one. It
+agrees with the published dataset to 5.5e-12 at `t = 0.45` and 9.5e-11 at `t = 0.80`, the ends
+of the two time windows the paper uses, and every number in
 `REPRODUCTION.md` that touches this case is identical on either field - including the 2.3023e-03
 that the published weights give on dataset B.
 
