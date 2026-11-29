@@ -95,7 +95,8 @@ configs/         one directory per problem; paper.yaml holds the published setti
 data/            the seven data files, as flat x / t / u or x / y / u / v / p (/ nu) columns;
                  data/README.md says what each one is and which config uses it
 weights/         TensorFlow checkpoints of the published runs
-tools/           environment check, cross-backend comparison, evaluation and conversion scripts
+tools/           environment check, cross-backend comparison, evaluation and conversion scripts,
+                 and make_ks_data.py, which generates the Kuramoto-Sivashinsky field
 tests/           property tests of the dissipation potential and of the gauge freedoms
 docs/            symmetry ladder and gauge freedom
 miyabi/, oscar/  the authors' job scripts for two HPC systems, kept as worked examples
@@ -136,9 +137,6 @@ your work, this repository.
 
 ## Licence
 
-MIT, see [`LICENSE`](LICENSE) -- with one exception. `data/02_KS/ks_chaotic.mat` is redistributed
-from the dataset of Wang, Sankaran and Perdikaris (CMAME **421** (2024) 116813) under
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), so that file alone is
-non-commercial and share-alike; everything else, including the code, the other six data files and
-the weights, is MIT. Third-party code and the provenance of the data and weights are documented in
+MIT, see [`LICENSE`](LICENSE), and that covers the code, all seven data files and the weights.
+Third-party code and the provenance of the data and weights are documented in
 [`THIRD_PARTY.md`](THIRD_PARTY.md).

@@ -49,14 +49,13 @@ preferred-citation:
 references:
   - type: article
     title: "Respecting causality for training physics-informed neural networks"
-    notes: "Source of data/02_KS/ks_chaotic.mat, redistributed under CC BY-NC-SA 4.0."
+    notes: "Origin of the Kuramoto-Sivashinsky problem setup of section 3.3; data/02_KS/ks_chaotic.mat is regenerated independently by tools/make_ks_data.py."
     journal: "Computer Methods in Applied Mechanics and Engineering"
     volume: 421
     year: 2024
     number: 116813
     doi: "10.1016/j.cma.2024.116813"
     repository-code: "https://github.com/PredictiveIntelligenceLab/CausalPINNs"
-    license: "CC-BY-NC-SA-4.0"
     authors:
       - family-names: Wang
         given-names: Sifan

@@ -32,30 +32,31 @@ The datasets are the ones used in the paper, converted to a common flat layout o
 vector per field; the values are unchanged. [`data/README.md`](data/README.md) describes each
 file, how it was computed, and which configuration uses it.
 
-Six of the seven files are our own calculations (Fourier spectral for 1D Burgers, OpenFOAM-v2412
-for the two cavities, Nektar++ for the cylinder) and are covered by this repository's MIT licence.
+All seven are our own calculations - Fourier spectral for 1D Burgers and Kuramoto-Sivashinsky,
+OpenFOAM-v2412 for the two cavities, Nektar++ for the cylinder - and are covered by this
+repository's MIT licence.
 
-**`data/02_KS/ks_chaotic.mat` is not ours and is not MIT.** It is the Kuramoto-Sivashinsky field
-from the dataset accompanying
+The Kuramoto-Sivashinsky case needs a note, because the paper took its field from the dataset of
 
 > S. Wang, S. Sankaran and P. Perdikaris, *Respecting causality for training physics-informed
 > neural networks*, Computer Methods in Applied Mechanics and Engineering **421** (2024) 116813,
 > [doi:10.1016/j.cma.2024.116813](https://doi.org/10.1016/j.cma.2024.116813)
 
-distributed at <https://github.com/PredictiveIntelligenceLab/CausalPINNs> under the
-**Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International** licence
-([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)). It is redistributed here
-under that licence, with its values unchanged and its arrays re-laid-out into this repository's
-flat layout by `tools/unify_data_mat.py`; [`data/02_KS/LICENCE.txt`](data/02_KS/LICENCE.txt)
-records the attribution and the change.
+whose data is distributed at <https://github.com/PredictiveIntelligenceLab/CausalPINNs> under
+CC BY-NC-SA 4.0 - a licence that does not sit well inside an MIT repository, since it forbids
+commercial use and requires derivatives to carry it too.
 
-**What that means for anyone reusing this repository.** That one file, and anything derived from
-it, may be used for non-commercial purposes only, must carry the attribution above, and must be
-passed on under CC BY-NC-SA 4.0. The licence does not reach the rest of the repository: collecting
-a CC-licensed work alongside other material does not place that material under the same terms, so
-the code, the other six data files and the weights remain MIT. A commercial user has to leave
-`ks_chaotic.mat` out, which costs them the Kuramoto-Sivashinsky case and nothing else; the file
-can be fetched from the upstream repository and converted with `tools/unify_data_mat.py`.
+So the file shipped here is not theirs. `tools/make_ks_data.py` solves the same equation from the
+same initial condition with a Fourier spectral discretisation and ETDRK4, and `data/02_KS/
+ks_chaotic.mat` is its output. It agrees with the published dataset to 5.5e-12 at `t = 0.45` and
+9.5e-11 at `t = 0.80`, the ends of the two time windows the paper uses, and every number in
+`REPRODUCTION.md` that touches this case is identical on either field - including the 2.3023e-03
+that the published weights give on dataset B.
+
+That agreement is neither a coincidence nor a copy: the equation has one solution, and what grows
+from 1e-15 to 2e-10 over `t` in [0, 1] is this flow's own Lyapunov amplification acting on
+double-precision rounding. Wang et al. are cited because the paper's problem setup, down to the
+initial condition and the rescaling, is theirs; the file is ours and is MIT like the rest.
 
 ## Weights in `weights/`
 

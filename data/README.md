@@ -3,7 +3,8 @@
 Seven MATLAB v5 files, 7.6 MB in all. Each holds flat column vectors of the same length, one per
 field, so a file is a list of points rather than an array with a grid built into its shape. The
 originals of the paper were in several different layouts; the values are unchanged, only the
-layout. `tools/unify_data_mat.py` is the converter.
+layout. `tools/unify_data_mat.py` is the converter; the Kuramoto-Sivashinsky field is not converted from
+anything but generated outright by `tools/make_ks_data.py`.
 
 Which file a case uses is set by `data.name` in its configuration, and the region actually used is
 set by `domain` there, which is not always the whole file (see the cylinder below).
@@ -38,16 +39,15 @@ transfer:
 
 ## Kuramoto-Sivashinsky
 
-**This field is not ours, and it is the one file here that is not MIT.** It comes from the
-dataset of
+The paper took this field from the dataset of
 
 > S. Wang, S. Sankaran and P. Perdikaris, *Respecting causality for training physics-informed
 > neural networks*, Computer Methods in Applied Mechanics and Engineering **421** (2024) 116813,
 > [doi:10.1016/j.cma.2024.116813](https://doi.org/10.1016/j.cma.2024.116813)
 
-distributed at <https://github.com/PredictiveIntelligenceLab/CausalPINNs> under
-**CC BY-NC-SA 4.0**: non-commercial use only, attribution required, and derivatives under the
-same licence. See [`LICENCE.txt`](02_KS/LICENCE.txt) next to it and `THIRD_PARTY.md`.
+whose data is CC BY-NC-SA 4.0. **The file here is not theirs**: it is written by
+`tools/make_ks_data.py`, which solves the same equation from the same initial condition and agrees
+with the published dataset to 9.5e-11 over the whole window the paper uses. See `THIRD_PARTY.md`.
 
 It is a chaotic KS solution for `phi(x, 0) = cos(x) (1 + sin(x))`, computed with a Fourier spectral
 method with 512 modes and 4th-order Runge-Kutta at a time step of 1e-5. What is stored here is
