@@ -69,6 +69,25 @@ references:
         given-names: Shyam
       - family-names: Perdikaris
         given-names: Paris
+  - type: article
+    title: "Optimizing the optimizer for physics-informed neural networks and Kolmogorov-Arnold networks"
+    notes: "Source of the self-scaled Broyden implementation the runs of this paper were made with."
+    journal: "Computer Methods in Applied Mechanics and Engineering"
+    volume: 446
+    year: 2025
+    number: 118308
+    doi: "10.1016/j.cma.2025.118308"
+    authors:
+      - family-names: Kiyani
+        given-names: Elham
+      - family-names: Shukla
+        given-names: Khemraj
+      - family-names: "Urbán"
+        given-names: "Jorge F."
+      - family-names: Darbon
+        given-names: "Jérôme"
+      - family-names: Karniadakis
+        given-names: "George Em"
   - type: software
     title: "torch-ssbroyden: self-scaled Broyden optimisers for PyTorch"
     doi: "10.5281/zenodo.23998784"

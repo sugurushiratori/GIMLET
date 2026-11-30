@@ -84,7 +84,7 @@ sh miyabi/setup_env.sh
 `PYTHONPATH` に足す（`common.sh` が自動で読む）。
 共有 venv 自体に入れてよいなら `--target` を外して普通に `pip install` でも構わない。
 
-JAX バックエンドを使うなら **Python 3.11 以上**が要る（研究室版 optimistix の要件）。
+JAX バックエンドを使うなら **Python 3.11 以上**が要る（optimistix の要件）。
 
 ## 2. まず debug-mig で健全性チェック（30 分、必ず最初に）
 

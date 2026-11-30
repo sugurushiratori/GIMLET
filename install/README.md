@@ -5,8 +5,8 @@ The same model is implemented three times, in **PyTorch, JAX and TensorFlow**. P
 | Backend | Code | Quasi-Newton (SS-Broyden) | GPU |
 |---|---|---|---|
 | **PyTorch** (recommended; used for the published runs) | `GIMLET_torch/` | `torch-ssbroyden`, installed by pip | Linux, native Windows, WSL2 |
-| JAX | `GIMLET_jax/` | needs a patched optimistix; falls back to BFGS | Linux, WSL2 |
-| TensorFlow | `GIMLET_tf/` | patched SciPy, or the bundled NumPy implementation | Linux, WSL2 |
+| JAX | `GIMLET_jax/` | needs an optimistix that provides it; falls back to BFGS | Linux, WSL2 |
+| TensorFlow | `GIMLET_tf/` | the bundled NumPy implementation | Linux, WSL2 |
 
 The TensorFlow backend does not support the Kuramoto-Sivashinsky case or the rotated frames.
 
@@ -74,9 +74,12 @@ pip install -r requirements/tf.txt                                 # CPU
 # pip install -r requirements/tf.txt -r requirements/tf-cuda.txt   # NVIDIA GPU, Linux / WSL2
 ```
 
-Native Windows has no GPU support for TensorFlow; use WSL2. If SciPy does not expose the
-`method_bfgs` / `hess_inv0` options, the backend uses the NumPy SS-Broyden in
-`GIMLET_common/ssbroyden_np.py`, which follows the same update formulas.
+Native Windows has no GPU support for TensorFlow; use WSL2. The quasi-Newton stage runs the
+NumPy SS-Broyden in `GIMLET_common/ssbroyden_np.py`, which needs nothing beyond stock SciPy.
+`backend.tf.qn_impl: scipy_patched` instead routes the step through `scipy.optimize.minimize`
+with `hess_inv0` and `method_bfgs`, which only a SciPy carrying those options accepts; that
+build is the one the paper's runs used and is not distributed here (see `THIRD_PARTY.md`).
+The default, `auto`, picks the second when it is available and the first otherwise.
 
 ## Windows and WSL2
 

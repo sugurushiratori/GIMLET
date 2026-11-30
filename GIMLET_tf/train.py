@@ -4,7 +4,8 @@
 (run from the v2/ directory)
 
 Quasi-Newton implementation (backend.tf.qn_impl):
-  * scipy_patched : the lab's patched SciPy (options hess_inv0 / method_bfgs), as in the original code
+  * scipy_patched : a SciPy whose BFGS accepts hess_inv0 / method_bfgs, as the paper's runs used;
+                    see THIRD_PARTY.md. Not distributed with this repository.
   * numpy         : GIMLET_common/ssbroyden_np.py (same update formulas as Scimba's SSBroyden)
   * auto          : scipy_patched if available, else numpy
 Changes vs. the original SolverSciPy: no second loss evaluation per iteration in the callback

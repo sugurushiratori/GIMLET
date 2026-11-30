@@ -6,7 +6,7 @@ from, or depend on, work by others.
 ## `GIMLET_common/ssbroyden_np.py`
 
 A NumPy implementation of the self-scaled Broyden / BFGS family, used by the TensorFlow backend
-when the patched SciPy with `method_bfgs` / `hess_inv0` is not available.
+when a SciPy accepting `method_bfgs` / `hess_inv0` is not available (see below).
 
 * **Algorithm.** Self-scaled Broyden updates as described in
   J. Urbán, S. Stefanou and J. Pons, *Unveiling the optimization process of physics informed
@@ -25,6 +25,29 @@ The PyTorch backend uses the self-scaled Broyden optimiser from
 <https://github.com/sugurushiratori/torch-ssbroyden>, a public repository installed separately
 (see `README.md`). It is not vendored here, and it is archived on Zenodo under
 [doi:10.5281/zenodo.23998784](https://doi.org/10.5281/zenodo.23998784).
+
+## Optimiser builds that are not distributed here
+
+Two backends can use a quasi-Newton implementation that this repository does not ship. Neither is
+ours to redistribute, and no part of either is included.
+
+* **TensorFlow.** Under `backend.tf.qn_impl: scipy_patched`, the backend passes `hess_inv0` and
+  `method_bfgs` to `scipy.optimize.minimize`, options that stock SciPy does not accept. They come
+  from the SciPy build of
+
+  > E. Kiyani, K. Shukla, J. F. Urbán, J. Darbon and G. E. Karniadakis, *Optimizing the
+  > optimizer for physics-informed neural networks and Kolmogorov-Arnold networks*,
+  > Computer Methods in Applied Mechanics and Engineering **446** (2025) 118308,
+  > [doi:10.1016/j.cma.2025.118308](https://doi.org/10.1016/j.cma.2025.118308)
+
+  which is the self-scaled Broyden implementation the paper's runs were made with. The default,
+  `auto`, detects whether those options exist and otherwise uses
+  `GIMLET_common/ssbroyden_np.py`, which runs the same algorithm, so nothing here depends on that
+  build being present.
+
+* **JAX.** `GIMLET_jax/optim.py` looks for `AbstractSSBroyden` and `AbstractSSBFGS` in whichever
+  optimistix is installed and uses them when they exist. Stock optimistix has neither, and the
+  quasi-Newton stage then falls back to `optimistix.BFGS` with a warning.
 
 ## Data in `data/`
 

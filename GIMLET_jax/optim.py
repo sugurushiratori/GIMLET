@@ -1,7 +1,7 @@
 """Quasi-Newton solvers for the JAX backend.
 
-* If the (lab-internal) optimistix build providing ``AbstractSSBroyden`` / ``AbstractSSBFGS``
-  is installed, the original solver classes (SS-Broyden / SS-BFGS + Zoom line search) are used.
+* If the installed optimistix provides ``AbstractSSBroyden`` / ``AbstractSSBFGS``, those solver
+  classes are used (SS-Broyden / SS-BFGS + Zoom line search), as in the original code.
 * Otherwise falls back to ``optimistix.BFGS`` with a warning.
 
 ``run_chunk`` replaces the original ``solve_with_history``:

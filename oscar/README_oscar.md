@@ -61,7 +61,8 @@ Miyabi の `$VENV` と同じ中身にする。必要なのは次だけ。
 | matplotlib | 3.10.9 | |
 | h5py | 3.16.0 | 重み変換ツールのみ |
 
-Miyabi の scipy は研究室が BFGS にパッチを当てた git ビルドだが、**これは真似しなくてよい**。
+Miyabi の scipy は BFGS にオプションを足した git ビルド（`THIRD_PARTY.md` 参照）だが、
+**これは真似しなくてよい**。
 パッチが要るのは TensorFlow バックエンドだけで、torch 版は `loadmat` しか使っていない。
 `scimba` も Miyabi には入っているが、既定を torch-ssbroyden にしたので不要。
 
