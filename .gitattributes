@@ -1,0 +1,15 @@
+# Normalise line endings in the repository, so a checkout on Windows and a
+# checkout on Linux do not show every text file as modified.
+* text=auto
+
+# These are read by shells and by the scheduler on Linux, so they must keep
+# LF in the working tree whatever the platform.
+*.sh   text eol=lf
+*.pbs  text eol=lf
+*.py   text eol=lf
+*.yaml text eol=lf
+*.cff  text eol=lf
+
+# Never touched as text.
+*.h5  binary
+*.mat binary
