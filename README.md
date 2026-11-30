@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo.svg" alt="GIMLET" width="150" height="150">
+  </picture>
+</p>
+
 # GIMLET
 
 Reference implementation and reproduction package for
@@ -140,3 +147,7 @@ your work, this repository.
 MIT, see [`LICENSE`](LICENSE), and that covers the code, all seven data files and the weights.
 Third-party code and the provenance of the data and weights are documented in
 [`THIRD_PARTY.md`](THIRD_PARTY.md).
+
+The GIMLET mark in `docs/` is not covered by that licence. It identifies this project, so
+please do not use it for anything else, and do not use it in a way that suggests this
+project endorses your work. Forks are welcome to keep it while they are plainly forks.
