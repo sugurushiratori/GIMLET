@@ -5,7 +5,7 @@ The same model is implemented three times, in **PyTorch, JAX and TensorFlow**. P
 | Backend | Code | Quasi-Newton (SS-Broyden) | GPU |
 |---|---|---|---|
 | **PyTorch** (recommended; used for the published runs) | `GIMLET_torch/` | `torch-ssbroyden`, installed by pip | Linux, native Windows, WSL2 |
-| JAX | `GIMLET_jax/` | needs an optimistix that provides it; falls back to BFGS | Linux, WSL2 |
+| JAX | `GIMLET_jax/` | an optimistix fork, installed separately; else falls back to BFGS | Linux, WSL2 |
 | TensorFlow | `GIMLET_tf/` | the bundled NumPy implementation | Linux, WSL2 |
 
 The TensorFlow backend does not support the Kuramoto-Sivashinsky case or the rotated frames.
@@ -62,8 +62,18 @@ pip install -r requirements/jax.txt                                   # CPU
 ```
 
 The GPU build needs an NVIDIA driver >= 580 (CUDA 13); for a driver >= 525 use `jax[cuda12]` in
-`requirements/jax-cuda.txt`. Stock optimistix has no SS-Broyden, so the quasi-Newton stage falls
-back to BFGS; `tools/check_env.py` reports which one is in use.
+`requirements/jax-cuda.txt`.
+
+Stock optimistix has no self-scaled Broyden, so with `requirements/jax.txt` alone the
+quasi-Newton stage falls back to `optimistix.BFGS` and warns that it has done so. To take the
+same step the paper took, replace optimistix with the fork that carries those solvers:
+
+```bash
+pip install --force-reinstall --no-deps \
+    "optimistix @ git+https://github.com/sugurushiratori/optimistix.git@ss-optimistix"
+```
+
+`tools/check_env.py --backend jax` reports which of the two is in use.
 
 ## TensorFlow
 

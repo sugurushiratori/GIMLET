@@ -47,7 +47,9 @@ ours to redistribute, and no part of either is included.
 
 * **JAX.** `GIMLET_jax/optim.py` looks for `AbstractSSBroyden` and `AbstractSSBFGS` in whichever
   optimistix is installed and uses them when they exist. Stock optimistix has neither, and the
-  quasi-Newton stage then falls back to `optimistix.BFGS` with a warning.
+  quasi-Newton stage then falls back to `optimistix.BFGS` with a warning. A fork of optimistix
+  that carries those solvers is at <https://github.com/sugurushiratori/optimistix/tree/ss-optimistix>; see that repository for its own licence and
+  provenance, and `install/README.md` for how to install it in place of the PyPI package.
 
 ## Data in `data/`
 

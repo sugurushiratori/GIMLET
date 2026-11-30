@@ -2,7 +2,8 @@
 
 * If the installed optimistix provides ``AbstractSSBroyden`` / ``AbstractSSBFGS``, those solver
   classes are used (SS-Broyden / SS-BFGS + Zoom line search), as in the original code.
-* Otherwise falls back to ``optimistix.BFGS`` with a warning.
+* Otherwise falls back to ``optimistix.BFGS`` with a warning. A fork providing them is at
+  https://github.com/sugurushiratori/optimistix/tree/ss-optimistix (see install/README.md).
 
 ``run_chunk`` replaces the original ``solve_with_history``:
   * the loss history is read from the solver state (f_info.f / aux of the accepted point)
