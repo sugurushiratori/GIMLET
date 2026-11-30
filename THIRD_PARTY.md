@@ -40,7 +40,8 @@ ours to redistribute, and no part of either is included.
   > Computer Methods in Applied Mechanics and Engineering **446** (2025) 118308,
   > [doi:10.1016/j.cma.2025.118308](https://doi.org/10.1016/j.cma.2025.118308)
 
-  which is the self-scaled Broyden implementation the paper's runs were made with. The default,
+  which is the self-scaled Broyden implementation the paper's runs were made with. That paper's
+  own code is at <https://github.com/EliKiani/Optimizing_the_Optimizer_PINNs>. The default,
   `auto`, detects whether those options exist and otherwise uses
   `GIMLET_common/ssbroyden_np.py`, which runs the same algorithm, so nothing here depends on that
   build being present.

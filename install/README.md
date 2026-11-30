@@ -90,8 +90,10 @@ Native Windows has no GPU support for TensorFlow; use WSL2. The quasi-Newton sta
 NumPy SS-Broyden in `GIMLET_common/ssbroyden_np.py`, which needs nothing beyond stock SciPy.
 `backend.tf.qn_impl: scipy_patched` instead routes the step through `scipy.optimize.minimize`
 with `hess_inv0` and `method_bfgs`, which only a SciPy carrying those options accepts; that
-build is the one the paper's runs used and is not distributed here (see `THIRD_PARTY.md`).
-The default, `auto`, picks the second when it is available and the first otherwise.
+build is the one the paper's runs used and is not distributed here; it comes from Kiyani et al.,
+whose own code is at <https://github.com/EliKiani/Optimizing_the_Optimizer_PINNs> (see
+`THIRD_PARTY.md`). The default, `auto`, picks the second when it is available and the first
+otherwise.
 
 ## Windows and WSL2
 
