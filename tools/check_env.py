@@ -106,9 +106,10 @@ def check_jax(smoke: bool):
     optx, _ = version_of("optimistix")
     if optx is not None:
         if hasattr(optx, "AbstractSSBroyden"):
-            report("OK", "SS-Broyden", "lab build of optimistix (AbstractSSBroyden)")
+            report("OK", "SS-Broyden", "optimistix provides AbstractSSBroyden")
         else:
-            report("WARN", "SS-Broyden", "stock optimistix: the quasi-Newton stage falls back to BFGS")
+            report("WARN", "SS-Broyden", "stock optimistix: the quasi-Newton stage falls back to BFGS "
+                                     "(install/README.md says where to get the fork)")
     if smoke:
         smoke_test("jax")
 
@@ -175,7 +176,7 @@ def check_tf(smoke: bool):
     report("OK", "float64", str(x.dtype.name))
     from scipy.optimize import _optimize
     if "method_bfgs" in inspect.signature(_optimize._minimize_bfgs).parameters:
-        report("OK", "SS-Broyden", "lab build of SciPy")
+        report("OK", "SS-Broyden", "this SciPy accepts method_bfgs / hess_inv0")
     else:
         report("WARN", "SS-Broyden", "stock SciPy: the NumPy SS-Broyden is used (same update formulas)")
     if smoke:

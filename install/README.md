@@ -73,7 +73,9 @@ pip install --force-reinstall --no-deps \
     "optimistix @ git+https://github.com/sugurushiratori/optimistix.git@ss-optimistix"
 ```
 
-`tools/check_env.py --backend jax` reports which of the two is in use.
+`tools/check_env.py --backend jax` reports which of the two is in use. The fork carries a local
+version suffix, so after a successful swap the `optimistix` line reads `0.1.0+ss....` and
+SS-Broyden is reported as OK rather than as a warning.
 
 ## TensorFlow
 
