@@ -3,6 +3,12 @@
        width="470" height="145">
 </p>
 
+<p align="center">
+  <a href="https://doi.org/10.5281/zenodo.24683795"><img
+     src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24683795-4F5956?style=flat-square&labelColor=16211F"
+     alt="DOI 10.5281/zenodo.24683795"></a>
+</p>
+
 Reference implementation and reproduction package for
 
 > S. Shiratori, E. Kiyani, K. Shukla and G. E. Karniadakis,
