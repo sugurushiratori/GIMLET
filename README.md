@@ -1,9 +1,6 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logotype-dark.svg">
-    <img src="docs/logotype.svg" alt="GIMLET — embedded thermodynamics"
-         width="430" height="103">
-  </picture>
+  <img src="docs/logotype.svg" alt="GIMLET — embedded thermodynamics"
+       width="470" height="145">
 </p>
 
 Reference implementation and reproduction package for
